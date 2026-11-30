@@ -285,6 +285,18 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 .savecheck span{flex:1}
 input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 #oCodeIn::placeholder,#fCode::placeholder,#jcIn::placeholder{text-transform:none;letter-spacing:normal}
+.goalhead{margin:16px 0 8px}
+.goalhead:first-child{margin-top:0}
+.goalrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.gname{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsc{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+.gbar{height:6px;background:var(--miss);border-radius:99px;overflow:hidden;margin-top:6px}
+.gbar span{display:block;height:100%;background:var(--done);border-radius:99px}
+.goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.goalchips:empty{display:none}
+.goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
+.goalchips button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
+
 /* sign up / sign in */
 .onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .onb.on{display:flex}
@@ -432,7 +444,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.6.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.7.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -452,6 +464,9 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <label for="fName">Name</label>
     <input type="text" id="fName" placeholder="e.g. Drink water" maxlength="40">
     <div class="errmsg" id="nameErr"></div>
+    <label for="fGoal">Goal</label>
+    <div class="goalchips" id="fGoals"></div>
+    <input type="text" id="fGoal" placeholder="Personal, or type a new goal (e.g. Size S)" maxlength="30">
     <label>Icon</label>
     <div class="emojis" id="fEmojis"></div>
     <label>How hard is it?</label>
@@ -579,6 +594,10 @@ function save(){try{localStorage.setItem(KEY_S,JSON.stringify(S))}catch(e){}}
 S=load();
 
 const H=id=>S.habits.find(h=>h.id===id);
+/* goals: each habit belongs to one goal (a name). Habits without one are in "Personal". */
+const DEFAULT_GOAL='Personal';
+const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
+const goalsOf=list=>[...new Set(list.map(goalOf))];
 const sched=(h,d)=>h.days.includes(d.getDay())&&key(d)>=h.created;
 const isDone=(h,d)=>!!(S.log[key(d)]&&S.log[key(d)][h.id]!=null);
 function toggle(h,d){
@@ -638,7 +657,18 @@ function renderToday(){
     list.innerHTML=`<div class="empty">No habits yet.<br><button class="pill" id="emptyAdd">＋ Add your first habit</button></div>`;
     $('emptyAdd').onclick=()=>openSheet();
   }
-  on.forEach(h=>{
+  const goals=goalsOf(on),showHeads=goals.length>1||(goals.length===1&&goals[0]!==DEFAULT_GOAL);
+  const ordered=goals.flatMap(g=>on.filter(h=>goalOf(h)===g));
+  let lastGoal=null;
+  ordered.forEach(h=>{
+    const g=goalOf(h);
+    if(showHeads&&g!==lastGoal){
+      lastGoal=g;
+      const inG=on.filter(x=>goalOf(x)===g),gs=inG.filter(x=>isDone(x,view)).reduce((a,x)=>a+(S.log[vk][x.id]||0),0),gm=inG.reduce((a,x)=>a+x.points,0);
+      const head=document.createElement('div');head.className='goalhead';
+      head.innerHTML=`<div class="goalrow"><span class="gname">🎯 ${esc(g)}</span><span class="gsc num">${gs} / ${gm}</span></div><div class="gbar"><span style="width:${gm?gs/gm*100:0}%"></span></div>`;
+      list.appendChild(head);
+    }
     const done=isDone(h,view),st=streak(h);
     const b=document.createElement('button');
     b.className='habit'+(done?' done':'');
@@ -749,7 +779,7 @@ function renderHabits(){
   ex.innerHTML=S.habits.length?'':'<div class="empty">No habits yet. Tap “＋ New” to add one.</div>';
   S.habits.forEach(h=>{
     const b=document.createElement('button');b.className='habit';
-    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${h.shared===false?' · 🔒 Private':''}</div></div><span class="edit">Edit</span>`;
+    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">🎯 ${esc(goalOf(h))} · ${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${h.shared===false?' · 🔒 Private':''}</div></div><span class="edit">Edit</span>`;
     b.onclick=()=>openSheet(h);ex.appendChild(b);
   });
 }
@@ -776,10 +806,20 @@ function openSheet(h){
   fEmoji=h?h.emoji:EMO[Math.floor(Math.random()*EMO.length)];
   fDaysSel=h?[...h.days]:[0,1,2,3,4,5,6];
   setPts(h?h.points:10);drawEmo();drawDays();fShared=h?h.shared!==false:true;drawShare();
+  $('fGoal').value=h?goalOf(h):(lastGoalUsed||DEFAULT_GOAL);drawGoalChips();
   $('sheet').scrollTop=0;
   $('sheet').classList.add('open');$('shade').classList.add('open');
   if(!h)setTimeout(()=>$('fName').focus(),250);
 }
+let lastGoalUsed=null;
+function drawGoalChips(){
+  const all=goalsOf(S.habits);if(!all.includes(DEFAULT_GOAL))all.push(DEFAULT_GOAL);
+  const cur=$('fGoal').value.trim()||DEFAULT_GOAL;
+  $('fGoals').innerHTML=all.map(g=>`<button type="button" class="${g===cur?'sel':''}">🎯 ${esc(g)}</button>`).join('');
+  $('fGoals').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('fGoal').value=all[i];drawGoalChips()});
+}
+$('fGoal').oninput=drawGoalChips;
+const formGoal=()=>{const g=$('fGoal').value.replace(/\s+/g,' ').trim().slice(0,30)||DEFAULT_GOAL;lastGoalUsed=g;return g};
 function closeSheet(){$('sheet').classList.remove('open');$('shade').classList.remove('open');$('fName').blur()}
 $('fClose').onclick=closeSheet;$('shade').onclick=closeSheet;
 document.querySelectorAll('#fLevels button').forEach(b=>b.onclick=()=>setPts(b.dataset.p));
@@ -796,11 +836,12 @@ $('fSave').onclick=()=>{
   if(!fDaysSel.length){$('dayErr').textContent='Pick at least one day.';ok=false}
   if(!ok)return;
   const pts=+$('fPts').value;
-  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared});
+  const goal=formGoal();
+  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared,goal});
     // today's tick (if any) follows the new points; past days keep what they earned
     if(S.log[TK]&&S.log[TK][editing.id]!=null)S.log[TK][editing.id]=pts;
     toast('Habit updated')}
-  else{S.habits.push({id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared});toast('Habit added')}
+  else{S.habits.push({id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared,goal});toast('Habit added')}
   save();closeSheet();renderAll();
 };
 $('fDel').onclick=()=>{const h=editing;confirmBox(`Delete “${h.name}”?`,'Its check-ins and points will be removed from your history.','Delete',()=>{
@@ -1267,6 +1308,8 @@ function setPeople(people){
 function applyState(st){
   SOC.acct=st.me;SOC.friends=st.friends;SOC.requests=st.requests;SOC.sent=st.sent;SOC.groups=st.groups;SOC.people=st.people;
   if(!SOC.groups.some(g=>g.id===SOC.active))SOC.active=SOC.groups[0]?.id||null;
+  const prevGoal=Object.fromEntries(S.habits.map(h=>[h.id,h.goal]));
+  st.habits.forEach(h=>{if(!('goal' in h)&&prevGoal[h.id])h.goal=prevGoal[h.id]});   // older Sheet script: keep goals from this phone
   S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // changes not sent yet stay on top
   setPeople(st.people);saveSoc();save();renderAll();
 }
@@ -1297,17 +1340,17 @@ toggle=function(h,d){
   const was=isDone(h,d);_toggle(h,d);
   queue(was?{op:'untick',date:key(d),habitId:h.id}:{op:'tick',date:key(d),habitId:h.id,points:h.points});
 };
-const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false}});
+const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h)}});
 $('fSave').onclick=()=>{
   const name=$('fName').value.trim();let ok=true;
   if(!name){$('fName').classList.add('err');$('nameErr').textContent='Give your habit a name.';ok=false}
   if(!fDaysSel.length){$('dayErr').textContent='Pick at least one day.';ok=false}
   if(!ok)return;
-  const pts=+$('fPts').value,ops=[];
-  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared});ops.push(habitOp(editing));
+  const pts=+$('fPts').value,ops=[],goal=formGoal();
+  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared,goal});ops.push(habitOp(editing));
     if(S.log[TK]&&S.log[TK][editing.id]!=null){S.log[TK][editing.id]=pts;ops.push({op:'untick',date:TK,habitId:editing.id},{op:'tick',date:TK,habitId:editing.id,points:pts})}
     toast('Habit updated')}
-  else{const h={id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared};S.habits.push(h);ops.push(habitOp(h));toast('Habit added')}
+  else{const h={id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared,goal};S.habits.push(h);ops.push(habitOp(h));toast('Habit added')}
   save();queue(...ops);closeSheet();renderAll();
 };
 $('fDel').onclick=()=>{const h=editing;confirmBox(`Delete “${h.name}”?`,'Its check-ins and points will be removed from your history.','Delete',()=>{

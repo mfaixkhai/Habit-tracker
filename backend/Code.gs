@@ -17,7 +17,7 @@
 var TABS = {
   Members:      ['id', 'name', 'color', 'salt', 'pinHash', 'recoveryHash', 'code', 'joined'],
   Sessions:     ['token', 'memberId', 'created'],
-  Habits:       ['id', 'memberId', 'name', 'emoji', 'points', 'days', 'created', 'shared'],
+  Habits:       ['id', 'memberId', 'name', 'emoji', 'points', 'days', 'created', 'shared', 'goal'],
   Checkins:     ['memberId', 'date', 'habitId', 'points'],
   Groups:       ['id', 'name', 'code', 'leaderId', 'created'],
   GroupMembers: ['groupId', 'memberId', 'joined'],
@@ -228,7 +228,7 @@ ACTIONS.updateProfile = function (req, me) {
 
 /**
  * sync: apply the phone's queued changes in order. Each op is one of
- *   {op:'saveHabit', habit:{id,name,emoji,points,days:[0-6],created,shared}}
+ *   {op:'saveHabit', habit:{id,name,emoji,points,days:[0-6],created,shared,goal}}
  *   {op:'deleteHabit', id}
  *   {op:'tick', date, habitId, points}      {op:'untick', date, habitId}
  * Ops that refer to habits you don't own are skipped. Returns how many were applied.
@@ -244,7 +244,7 @@ ACTIONS.sync = function (req, me) {
       var days = (h.days || []).map(Number).filter(function (d) { return d >= 0 && d <= 6; });
       if (!name || !days.length || !/^[\w-]{1,40}$/.test(String(h.id))) return;
       var row = { name: name, emoji: String(h.emoji || '✅').slice(0, 8), points: Math.max(1, Math.min(999, Math.round(Number(h.points) || 1))),
-                  days: days.join(','), shared: h.shared === false ? 'no' : 'yes' };
+                  days: days.join(','), shared: h.shared === false ? 'no' : 'yes', goal: cleanName_(h.goal, 30) || 'Personal' };
       var existing = mine(h.id);
       if (existing) update_('Habits', existing, row);
       else {
@@ -377,7 +377,7 @@ ACTIONS.state = function (req, me) {
 
   var myHabits = habits.filter(function (h) { return h.memberId === me.id; }).map(function (h) {
     return { id: h.id, name: h.name, emoji: h.emoji, points: Number(h.points), created: h.created,
-             days: h.days === '' ? [] : h.days.split(',').map(Number), shared: h.shared !== 'no' };
+             days: h.days === '' ? [] : h.days.split(',').map(Number), shared: h.shared !== 'no', goal: h.goal || 'Personal' };
   });
   var log = {};
   checkins.filter(function (c) { return c.memberId === me.id; }).forEach(function (c) {

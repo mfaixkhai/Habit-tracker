@@ -3,7 +3,7 @@
 // - Other files (icons, manifest): show the saved copy at once, refresh it in the background.
 // - Anything from another site (e.g. the GitHub API on branches.html) is left alone.
 // Bump VERSION whenever these files change, so old saved copies are cleared.
-const VERSION = 'habits-v0.6.0';
+const VERSION = 'habits-v0.7.0';
 const SHELL = [
   './',
   'index.html',
