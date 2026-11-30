@@ -81,7 +81,7 @@ footer a{text-decoration:underline}
 <body>
 <header>
   <div class="top">
-    <h1>Branches<small id="repoName">mfaixkhai/habit-tracker</small></h1>
+    <h1>Branches<small id="repoName">mfaixkhai/Habit-tracker</small></h1>
     <button class="refresh" id="refresh" aria-label="Refresh">↻</button>
   </div>
   <div class="status" id="status"><span class="chip">Loading…</span></div>
@@ -100,7 +100,7 @@ footer a{text-decoration:underline}
 <a href="./">← Back to Habits</a></footer>
 
 <script>
-const OWNER='mfaixkhai', REPO='habit-tracker', API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+const OWNER='mfaixkhai', REPO='Habit-tracker', API=`https://api.github.com/repos/${OWNER}/${REPO}`;
 const RAIL_X=16, BR_X=46;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
