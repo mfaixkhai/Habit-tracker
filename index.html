@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Habit Tracker</title>
+<meta name="description" content="Track daily habits with points, streaks and a group leaderboard.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
 :root{
   --bg:#f4f1ec; --phone:#fbfaf7; --card:#ffffff; --ink:#1f1d1a; --muted:#7a746b;
@@ -202,6 +212,18 @@ nav{display:flex;border-top:1px solid var(--line);background:var(--phone);paddin
 nav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button i{font-style:normal;font-size:20px}
 nav button.active{color:var(--accent);font-weight:600}
+
+/* ---- Real phone or home-screen app: fill the whole screen, no mockup frame ---- */
+@media (max-width:500px), (display-mode: standalone){
+  html,body{height:100%;overflow:hidden}
+  body{padding:0;display:block;min-height:0}
+  .note{display:none}
+  .phone{max-width:none;width:100%;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none}
+  .screen{padding-top:calc(20px + env(safe-area-inset-top));padding-left:calc(20px + env(safe-area-inset-left));padding-right:calc(20px + env(safe-area-inset-right))}
+  nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
