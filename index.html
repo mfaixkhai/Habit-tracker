@@ -877,7 +877,7 @@ function openMember(id){
 function groupRowsWeek(id){const g=gRange;gRange='week';const m=MEMBERS.find(x=>x.id===id),r=windowDays().reduce((a,d)=>a+memScore(m,d),0);gRange=g;return r}
 function closeMember(){
   $('mSheet').classList.remove('open');$('mShade').classList.remove('open');
-  const g=$('mGraph');if(g){g.classList.remove('show');setTimeout(()=>{if(!g.classList.contains('show')){g.remove();$('mSheet').style.maxHeight=''}},250)}
+  const g=$('mGraph');if(g){g.classList.remove('show');setTimeout(()=>{if(!g.classList.contains('show')){g.remove();$('mSheet').style.maxHeight='';$('mSheet').style.height=''}},250)}
 }
 $('mClose').onclick=closeMember;$('mShade').onclick=closeMember;
 
@@ -1166,7 +1166,8 @@ function openFriendDetail(id,card){
   g.style.transition='';g.style.transform='';g.classList.add('show');
   openMember(id);
   // the details sheet fills the space under the graph
-  $('mSheet').style.maxHeight=(phone.clientHeight-(g.offsetTop+g.offsetHeight)-10)+'px';
+  const sh=$('mSheet'),space=phone.clientHeight-(g.offsetTop+g.offsetHeight)-8;
+  sh.style.maxHeight='none';sh.style.height=space+'px';
 }
 document.querySelectorAll('#frRange button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#frRange button').forEach(x=>x.classList.remove('on'));b.classList.add('on');frRange=+b.dataset.r;renderFriends()});
