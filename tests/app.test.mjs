@@ -1,0 +1,135 @@
+// End-to-end tests for index.html, run with: npm test
+// Uses Node's built-in test runner + Playwright (no other dependencies).
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
+let browser, page, errors;
+
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); });
+beforeEach(async () => {
+  page = await browser.newPage({ viewport: { width: 430, height: 840 } });
+  errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(APP);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+});
+
+const num = async sel => Number(await page.textContent(sel));
+const tab = name => page.click(`nav button[data-s=${name}]`);
+const noErrors = () => assert.deepEqual(errors, [], 'page threw errors');
+
+test('Today: ticking a habit adds its points to the score', async () => {
+  const before = await num('#sc');
+  const first = page.locator('#list .habit:not(.done)').first();
+  const pts = Number((await first.locator('.pts').textContent()).match(/\d+/)[0]);
+  await first.click();
+  assert.equal(await num('#sc'), before + pts);
+  noErrors();
+});
+
+test('Today: unticking removes the points again', async () => {
+  const before = await num('#sc');
+  const done = page.locator('#list .habit.done').first();
+  const pts = Number((await done.locator('.pts').textContent()).match(/\d+/)[0]);
+  await done.click();
+  assert.equal(await num('#sc'), before - pts);
+  noErrors();
+});
+
+test('Today: can go back to yesterday but not into the future', async () => {
+  assert.equal(await page.isDisabled('#dNext'), true);
+  await page.click('#dPrev');
+  assert.equal(await page.textContent('#dTitle'), 'Yesterday');
+  await page.click('#backToday');
+  assert.equal(await page.textContent('#dTitle'), 'Today');
+  noErrors();
+});
+
+test('Today and History share the same check-ins', async () => {
+  const first = page.locator('#list .habit').first();
+  const wasDone = (await first.getAttribute('class')).includes('done');
+  await first.click();
+  await tab('history');
+  const todayCell = page.locator('#hist .hcard').first().locator('.cell.today');
+  assert.equal((await todayCell.getAttribute('class')).includes(' d'), !wasDone);
+  noErrors();
+});
+
+test('Habits: cannot save without a name or days', async () => {
+  await tab('habits');
+  await page.click('#newBtn');
+  await page.click('#fSave');
+  assert.match(await page.textContent('#nameErr'), /name/i);
+  noErrors();
+});
+
+test('Habits: add, edit points, and delete a habit', async () => {
+  await tab('habits');
+  const count = () => page.locator('#existing .habit').count();
+  const start = await count();
+
+  await page.click('#newBtn');
+  await page.fill('#fName', 'Journal');
+  await page.click('#fLevels button[data-p="20"]');
+  await page.click('#fPlus');
+  assert.equal(await page.inputValue('#fPts'), '21');
+  await page.click('#fSave');
+  assert.equal(await count(), start + 1);
+  assert.match(await page.locator('#existing .habit').last().textContent(), /Journal.*21 pts/);
+
+  await page.locator('#existing .habit').last().click();
+  await page.waitForTimeout(300);
+  await page.click('#fDel');
+  await page.click('#dlgYes');
+  assert.equal(await count(), start);
+  noErrors();
+});
+
+test('Habits: private habit is marked as private', async () => {
+  await tab('habits');
+  await page.locator('#existing .habit').first().click();
+  await page.waitForTimeout(300);
+  await page.click('#fShare');
+  await page.click('#fSave');
+  assert.match(await page.locator('#existing .habit').first().textContent(), /Private/);
+  noErrors();
+});
+
+test('Data: range buttons change the label and chart', async () => {
+  await tab('data');
+  for (const r of ['7', '30', '90']) {
+    await page.click(`#range button[data-r="${r}"]`);
+    assert.equal(await page.textContent('#brkLabel'), `Points by habit · last ${r} days`);
+    assert.ok(await page.locator('#chart path').count() >= 2, 'line drawn');
+  }
+  noErrors();
+});
+
+test('Group: leaderboard lists everyone and cheer works', async () => {
+  await tab('group');
+  assert.equal(await page.locator('#board .brow').count(), 5);
+  await page.locator('#board .brow:not(.me)').first().click();
+  await page.waitForTimeout(300);
+  await page.click('#cheerBtn');
+  assert.equal(await page.isDisabled('#cheerBtn'), true);
+  noErrors();
+});
+
+test('Group: rename rejects empty and keeps the new name after reload', async () => {
+  await tab('group');
+  await page.click('#gNameBtn');
+  await page.fill('#rInput', '');
+  await page.click('#rYes');
+  assert.match(await page.textContent('#rErr'), /empty/);
+  await page.fill('#rInput', 'Geng Subuh');
+  await page.click('#rYes');
+  await page.reload();
+  assert.equal(await page.textContent('#gName'), 'Geng Subuh');
+  noErrors();
+});
