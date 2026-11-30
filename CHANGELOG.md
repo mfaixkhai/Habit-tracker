@@ -2,6 +2,24 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.2.0 — 2026-11-30
+
+Opens fullscreen like a normal app on phones.
+
+### Changed
+- On phones (screen 500px wide or less) and when opened from the home screen, the app fills the whole screen. The mockup phone frame and note only show on a computer.
+- Respects the iPhone notch and home bar (safe areas).
+
+### Added
+- `manifest.webmanifest`: app name "Habits", fullscreen (`standalone`) mode, colours.
+- `icons/`: home-screen icon (orange tick) at 180, 192 and 512 px, plus a maskable version for Android.
+- 2 tests: fullscreen layout on a phone-sized screen, and manifest/icons present (12 tests total).
+- README shows the live link.
+
+### Fixed
+- GitHub test setup updated to `actions/checkout@v5` and `actions/setup-node@v5` (removes the Node.js 20 warning).
+- `.gitignore` no longer ignores the icon images.
+
 ## 0.1.0 — 2026-11-30
 
 First version: an interactive prototype with sample data, saved in the browser only.

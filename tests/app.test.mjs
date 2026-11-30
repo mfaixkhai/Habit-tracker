@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
 
 const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 let browser, page, errors;
@@ -132,4 +133,22 @@ test('Group: rename rejects empty and keeps the new name after reload', async ()
   await page.reload();
   assert.equal(await page.textContent('#gName'), 'Geng Subuh');
   noErrors();
+});
+
+test('Phone: app fills the whole screen with no mockup frame', async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.locator('.phone').boundingBox();
+  assert.equal(Math.round(box.width), 390);
+  assert.equal(Math.round(box.height), 844);
+  assert.equal(await page.isVisible('.note'), false);
+  noErrors();
+});
+
+test('Home screen: manifest and icons are linked and exist', async () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const manifestHref = await page.getAttribute('link[rel=manifest]', 'href');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, manifestHref), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  const icons = [await page.getAttribute('link[rel=apple-touch-icon]', 'href'), ...manifest.icons.map(i => i.src)];
+  for (const src of icons) assert.ok(fs.existsSync(path.join(root, src)), `${src} should exist`);
 });

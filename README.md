@@ -7,7 +7,9 @@ A phone-first habit tracker with points per habit, history, a daily-score chart 
 > **Status:** prototype. All data is sample data kept in your browser. Saving to a shared store (Google Sheets) is the next step.
 
 ## Use it
-Open `index.html` in a browser. Nothing to install.
+**Live app:** https://mfaixkhai.github.io/habit-tracker/
+
+On your phone, open the link and choose **Add to Home Screen** (iPhone: Share button; Android: ⋮ menu). It then opens fullscreen like a normal app.
 
 ## How changes are tracked
 - Every change goes in as a **pull request**, using the template in `.github/pull_request_template.md`: what changed, functions changed, interface/data changes, tests.
