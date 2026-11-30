@@ -14,7 +14,7 @@ The app now saves to your Google Sheet. Friends, groups and leaderboards are rea
 - **Outbox**: ticks and habit edits are saved on the phone at once and sent to the Sheet in order. Offline, they wait (the chip under the date says how many) and are sent when the internet returns, even after closing the app.
 - Friend requests by code (with "request sent · waiting" rows), accept/decline, remove friend; create/join/leave/delete groups, rename and remove members (leader only): all through the Sheet.
 - The app refreshes from the Sheet when opened, when you come back to it, and every minute while it's open.
-- `tests/live.test.mjs`: 7 tests running the real app against the real backend code on a fake Sheet (two phones for friends and groups). `tests/helpers/fake-backend.mjs` shared with the backend tests. 45 tests in total.
+- `tests/live.test.mjs`: 8 tests running the real app against the real backend code on a fake Sheet (two phones for friends and groups). `tests/helpers/fake-backend.mjs` shared with the backend tests. 46 tests in total.
 
 ### Changed
 - Existing tests run in demo mode (`?demo`) so they never touch the real Sheet.
