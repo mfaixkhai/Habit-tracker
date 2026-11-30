@@ -6,7 +6,8 @@ Every change to the app is listed here, newest first.
 
 ### Added
 - Team leaders can **delete a group** (Group tab → "Delete this group", with a confirm step). It's removed for every member; everyone keeps their own habits and history. Members still see "Leave this group" instead.
-- 1 test (24 in total).
+- The Leave confirm now says your habits, streaks and points stay with you; you only stop showing on that group's leaderboard.
+- 2 tests (25 in total), including one proving that leaving a group keeps your habits, check-ins and points.
 
 ## 0.4.1 — 2026-11-30
 

@@ -162,3 +162,21 @@ test('Groups: only the leader can delete a group; members leave instead', async 
   assert.equal(await page.textContent('#grLabel'), 'Groups (1)');
   noErrors();
 });
+
+test('Groups: leaving keeps your habits, check-ins and streaks', async () => {
+  await open(signedIn({ groups: [{ id: 'g2', name: 'Family Fit', code: 'FAMILY-FIT', leader: false, members: ['m5', 'm6', 'm7'] }], active: 'g2' }));
+  const before = await page.evaluate(() => localStorage.getItem('habit-proto-v1'));
+  await tab('profile');
+  const stats = await page.textContent('#stTot');
+  await tab('group');
+  await page.click('#gLeave');
+  assert.match(await page.textContent('#dlgP'), /habits, streaks and points stay with you/);
+  await page.click('#dlgYes');
+  assert.ok(await page.isVisible('#gEmpty'), 'no group left');
+  assert.equal(await page.evaluate(() => localStorage.getItem('habit-proto-v1')), before, 'habits and check-ins untouched');
+  await tab('profile');
+  assert.equal(await page.textContent('#stTot'), stats, 'total points unchanged');
+  await tab('today');
+  assert.ok(await page.locator('#list .habit').count() > 0, 'habits still on Today');
+  noErrors();
+});
