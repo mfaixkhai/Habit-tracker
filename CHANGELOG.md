@@ -2,6 +2,20 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.5.1 — 2026-11-30
+
+Google Sheets backend, ready to deploy. The app itself doesn't change yet; it connects to the Sheet in the next update.
+
+### Added
+- `backend/Code.gs`: Apps Script web app that stores everything in your Google Sheet (tabs: Members, Sessions, Habits, Checkins, Groups, GroupMembers, Friends).
+  - Sign-up, sign-in, sign-out, change PIN, and **recovery code** (shown once at sign-up) to set a new PIN if you forget it.
+  - `sync` applies the phone's queued changes (add/edit/delete habit, tick/untick) in order, so offline ticks can be sent later.
+  - Friends by friend code (request → accept), groups by invite code; only the team leader can rename, remove members or delete; nobody can reset anyone else's PIN.
+  - `state` returns everything the app shows in one call; friends and group members only see shared habit names, while private habits still count toward their score.
+  - PINs and recovery codes stored only as salted SHA-256 hashes.
+- `docs/google-sheets-setup.md`: step-by-step setup guide.
+- `tests/backend.test.mjs`: 10 tests that run `Code.gs` against a fake Sheet. 38 tests in total.
+
 ## 0.5.0 — 2026-11-30
 
 The app now opens with no internet, and opens faster.

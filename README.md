@@ -11,6 +11,9 @@ A phone-first habit tracker with points per habit, history, a daily-score chart 
 
 On your phone, open the link and choose **Add to Home Screen** (iPhone: Share button; Android: ⋮ menu). It then opens fullscreen like a normal app.
 
+## Data (Google Sheets)
+The app can save to a Google Sheet you own. Setup guide: [docs/google-sheets-setup.md](docs/google-sheets-setup.md). Backend code: `backend/Code.gs`.
+
 ## How changes are tracked
 - **Branch dashboard:** https://mfaixkhai.github.io/Habit-tracker/branches.html shows every branch, pull request and test result as one vertical timeline.
 - Every change goes in as a **pull request**, using the template in `.github/pull_request_template.md`: what changed, functions changed, interface/data changes, tests.
