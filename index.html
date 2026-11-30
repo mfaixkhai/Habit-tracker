@@ -278,6 +278,13 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 
 .offline{display:inline-block;margin-top:6px;background:var(--miss);color:var(--ink);font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
 
+.recovery{margin:18px 0 10px;padding:18px;border-radius:16px;background:var(--card);border:2px dashed var(--accent);text-align:center;
+  font:700 28px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--ink);user-select:all}
+.savecheck{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--ink)}
+.savecheck input{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--accent)}
+.savecheck span{flex:1}
+input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+#oCodeIn::placeholder,#fCode::placeholder,#jcIn::placeholder{text-transform:none;letter-spacing:normal}
 /* sign up / sign in */
 .onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .onb.on{display:flex}
@@ -425,7 +432,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.5.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.6.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -514,7 +521,12 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="config.js"></script>
 <script>
+/* Live mode = save to the Google Sheet in config.js. Demo mode = sample data on this phone only. */
+const LIVE_URL=(window.HABITS_CONFIG&&window.HABITS_CONFIG.apiUrl)||'';
+const LIVE=!!LIVE_URL&&!new URLSearchParams(location.search).has('demo');
+const KEY_S=LIVE?'habit-live-v1':'habit-proto-v1', KEY_SOC=LIVE?'habit-live-social-v1':'habit-proto-social-v1';
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -562,8 +574,8 @@ function seed(){
   habits.forEach(h=>delete h.rate);
   return {habits,log};
 }
-function load(){try{const r=localStorage.getItem('habit-proto-v1');if(r)return JSON.parse(r)}catch(e){}return seed()}
-function save(){try{localStorage.setItem('habit-proto-v1',JSON.stringify(S))}catch(e){}}
+function load(){try{const r=localStorage.getItem(KEY_S);if(r)return JSON.parse(r)}catch(e){}return LIVE?{habits:[],log:{}}:seed()}
+function save(){try{localStorage.setItem(KEY_S,JSON.stringify(S))}catch(e){}}
 S=load();
 
 const H=id=>S.habits.find(h=>h.id===id);
@@ -817,8 +829,8 @@ const MEMBERS=[
 const FRIEND_CODES={'AINA-1001':'m1','HAFIZ-1002':'m2','SITI-1003':'m3','DANIAL-1004':'m4','MAK-1005':'m5','ABAH-1006':'m6','ADIK-1007':'m7'};
 const GROUP_DIR={'GENG-SUBUH':{name:'Geng Subuh',members:['m1','m2','m3','m4']},'FAMILY-FIT':{name:'Family Fit',members:['m5','m6','m7']}};
 const prnd=s=>{const x=Math.sin(s)*10000;return x-Math.floor(x)};
-const memScore=(m,d)=>{const i=Math.round((TODAY-d)/864e5),k=+m.id.slice(1);return Math.round(m.max*Math.min(1,prnd(i*17+k*101)*.5+m.rate*.65)/5)*5};
-const memDone=(m,j)=>prnd(j*13+(+m.id.slice(1))*29)<m.rate;
+const memScore=(m,d)=>{if(m.live)return m.live.scores[key(d)]||0;const i=Math.round((TODAY-d)/864e5),k=+m.id.slice(1);return Math.round(m.max*Math.min(1,prnd(i*17+k*101)*.5+m.rate*.65)/5)*5};
+const memDone=(m,j)=>m.live?!!m.live.done[j]:prnd(j*13+(+m.id.slice(1))*29)<m.rate;
 let gRange='week';
 const cheered=new Set();
 function windowDays(){
@@ -835,7 +847,7 @@ function groupRows(){
   const rows=MEMBERS.filter(m=>ids.includes(m.id)).map(m=>({...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),...memToday(m)}));
   return [me,...rows].sort((a,b)=>b.total-a.total);
 }
-const memToday=m=>({today:m.habits.reduce((t,h,j)=>t+(memDone(m,j)?h[2]:0),0)+(m.priv&&memDone(m,9)?m.priv*5:0),todayMax:m.habits.reduce((t,h)=>t+h[2],0)+m.priv*5});
+const memToday=m=>m.live?{today:m.live.today.score,todayMax:m.live.today.max}:({today:m.habits.reduce((t,h,j)=>t+(memDone(m,j)?h[2]:0),0)+(m.priv&&memDone(m,9)?m.priv*5:0),todayMax:m.habits.reduce((t,h)=>t+h[2],0)+m.priv*5});
 const avHTML=r=>`<span class="av" style="background:${r.color}">${esc((r.me&&SOC.acct?SOC.acct.name:r.name)[0].toUpperCase())}</span>`;
 function ringSVG(v,mx){const p=mx?Math.min(1,v/mx):0,C=2*Math.PI*16;
   return `<svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--miss)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--done)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 20 20)"/></svg>`}
@@ -869,7 +881,7 @@ function openMember(id){
   $('mToday').textContent=`${r.today}/${r.todayMax}`;
   $('mWeek').textContent=groupRowsWeek(id);
   $('mRank').textContent=rows.includes(r)?'#'+(rows.indexOf(r)+1):'–';
-  $('mHabits').innerHTML=m.habits.map(([e,n,p],j)=>{const done=memDone(m,j),st=Math.floor(prnd(j*7+id.length*3+(+id.slice(1)))*20);
+  $('mHabits').innerHTML=m.habits.map(([e,n,p],j)=>{const done=memDone(m,j),st=m.live?(m.live.streak[j]||0):Math.floor(prnd(j*7+id.length*3+(+id.slice(1)))*20);
     return `<div class="habit${done?' done':''}"><div class="emoji">${e}</div><div class="info"><div class="name">${esc(n)}</div><div class="meta">${st?'🔥 '+st+' day streak':'No streak yet'}</div></div><span class="pts">${done?'+':''}${p} pts</span><div class="check">✓</div></div>`}).join('');
   $('mPrivate').textContent=m.priv?`🔒 ${m.priv} private habit${m.priv>1?'s':''}: counts towards the score, name hidden.`:'';
   const cb=$('cheerBtn');cb.disabled=cheered.has(id);cb.textContent=cheered.has(id)?'👏 Cheer sent':'👏 Send a cheer';cb.style.opacity=cheered.has(id)?.5:1;
@@ -901,10 +913,10 @@ $('rInput').oninput=()=>{$('rErr').textContent=''};
 function renderAll(){renderToday();renderHistory();renderData();renderFriends();renderGroup();renderHabits();renderProfile()}
 /* ================= ACCOUNT, FRIENDS, GROUPS (prototype: stored on this device) ================= */
 const COLORS=['#e8623a','#7c5cd6','#2f7fd1','#d1477a','#c98a12','#2f9e6b','#5b6b7a'];
-function loadSoc(){try{const r=localStorage.getItem('habit-proto-social-v1');if(r)return JSON.parse(r)}catch(e){}
-  return {acct:null,signedIn:false,groups:[],active:null,friends:[],requests:['m4'],theme:'auto',weekStart:1}}
+function loadSoc(){try{const r=localStorage.getItem(KEY_SOC);if(r)return JSON.parse(r)}catch(e){}
+  return {acct:null,signedIn:false,groups:[],active:null,friends:[],requests:LIVE?[]:['m4'],sent:[],theme:'auto',weekStart:1}}
 let SOC=loadSoc();
-function saveSoc(){try{localStorage.setItem('habit-proto-social-v1',JSON.stringify(SOC))}catch(e){}}
+function saveSoc(){try{localStorage.setItem(KEY_SOC,JSON.stringify(SOC))}catch(e){}}
 const activeGroup=()=>SOC.groups.find(g=>g.id===SOC.active)||SOC.groups[0]||null;
 const memberById=id=>MEMBERS.find(m=>m.id===id);
 function copy(t){try{navigator.clipboard&&navigator.clipboard.writeText(t)}catch(e){}}
@@ -1191,13 +1203,323 @@ $('backupBtn').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`habits-backup-${TK}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup file saved')};
 $('signOut').onclick=()=>confirmBox('Sign out on this phone?','Your data stays. Sign in again with your name and PIN.','Sign out',()=>{SOC.signedIn=false;saveSoc();goTab('today');showOnb('signin')});
 
+if(LIVE){
+/* ================= LIVE MODE: data lives in the Google Sheet (config.js) ================= */
+/* Ticks and habit edits are saved on the phone at once and queued in an outbox; the outbox is sent
+   to the Sheet in order whenever there's internet. Accounts, friends and groups need internet. */
+let OUT=[];
+const OUT_KEY='habit-outbox-v1';
+const saveOut=()=>{try{localStorage.setItem(OUT_KEY,JSON.stringify(OUT))}catch(e){}};
+let flushing=false,flushTimer=null;
+
+async function api(action,body){
+  if(!navigator.onLine)throw Object.assign(new Error('offline'),{offline:true});
+  const res=await fetch(LIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(Object.assign({action,token:SOC.token,today:TK},body||{}))});
+  const j=await res.json();
+  if(j.signedOut&&SOC.token){signedOutHere();throw Object.assign(new Error(j.error),{handled:true})}
+  return j;
+}
+// call the Sheet; show any problem in a form field (errId) or a toast; returns the answer or null
+async function call(action,body,errId){
+  const show=m=>typeof errId==='function'?errId(m):errId?fieldErr(errId,m):toast(m);
+  try{
+    const j=await api(action,body);
+    if(!j.ok){show(j.error);return null}
+    return j;
+  }catch(e){
+    if(e.handled)return null;
+    show(e.offline?"You're offline. This needs internet.":"Couldn't reach the Sheet. Check your internet and try again.");return null;
+  }
+}
+function busy(btn,on){if(btn){btn.disabled=on;btn.style.opacity=on?.6:1}}
+
+/* ---- outbox ---- */
+function applyLocal(op){
+  if(op.op==='tick')(S.log[op.date]??={})[op.habitId]=op.points;
+  if(op.op==='untick'&&S.log[op.date]){delete S.log[op.date][op.habitId];if(!Object.keys(S.log[op.date]).length)delete S.log[op.date]}
+  if(op.op==='saveHabit'){const i=S.habits.findIndex(h=>h.id===op.habit.id);if(i>=0)S.habits[i]=Object.assign({},S.habits[i],op.habit);else S.habits.push(op.habit)}
+  if(op.op==='deleteHabit'){S.habits=S.habits.filter(h=>h.id!==op.id);Object.keys(S.log).forEach(k=>{delete S.log[k][op.id];if(!Object.keys(S.log[k]).length)delete S.log[k]})}
+}
+function queue(...ops){OUT.push(...ops);saveOut();showOnline();clearTimeout(flushTimer);flushTimer=setTimeout(flush,600)}
+async function flush(){
+  if(flushing||!OUT.length||!SOC.token||!navigator.onLine)return;
+  flushing=true;showOnline();
+  try{
+    while(OUT.length&&navigator.onLine){
+      const batch=OUT.slice(0,200);
+      const j=await api('sync',{ops:batch});
+      if(!j.ok)break;
+      OUT.splice(0,batch.length);saveOut();
+    }
+  }catch(e){}
+  flushing=false;showOnline();
+  if(!OUT.length)refresh();
+}
+
+/* ---- read everything from the Sheet ---- */
+function setPeople(people){
+  MEMBERS.length=0;
+  Object.entries(people||{}).forEach(([id,p])=>MEMBERS.push({id,name:p.name,color:p.color,priv:p.private,
+    habits:p.habits.map(h=>[h.emoji,h.name,h.points]),
+    live:{scores:p.scores||{},today:p.today||{score:0,max:0},done:p.habits.map(h=>h.done),streak:p.habits.map(h=>h.streak)}}));
+}
+function applyState(st){
+  SOC.acct=st.me;SOC.friends=st.friends;SOC.requests=st.requests;SOC.sent=st.sent;SOC.groups=st.groups;SOC.people=st.people;
+  if(!SOC.groups.some(g=>g.id===SOC.active))SOC.active=SOC.groups[0]?.id||null;
+  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // changes not sent yet stay on top
+  setPeople(st.people);saveSoc();save();renderAll();
+}
+let refreshing=false;
+async function refresh(){
+  if(refreshing||!SOC.token||!navigator.onLine)return;
+  if(OUT.length){flush();return}
+  refreshing=true;
+  try{const j=await api('state',{days:120});if(j.ok)applyState(j)}catch(e){}
+  refreshing=false;
+}
+function signedOutHere(){
+  SOC.token=null;SOC.signedIn=false;saveSoc();
+  goTab('today');showOnb('signin');toast('Please sign in again.');
+}
+
+/* ---- status chip under the date ---- */
+showOnline=function(){
+  const c=$('offline');
+  if(!navigator.onLine){c.hidden=false;c.textContent=OUT.length?`📴 Offline · ${OUT.length} change${OUT.length>1?'s':''} waiting`:'📴 Offline · ticks saved on this phone';return}
+  if(OUT.length){c.hidden=false;c.textContent=`⏳ Syncing ${OUT.length} change${OUT.length>1?'s':''}…`;return}
+  c.hidden=true;
+};
+
+/* ---- your own habits and ticks: local first, then queued ---- */
+const _toggle=toggle;
+toggle=function(h,d){
+  const was=isDone(h,d);_toggle(h,d);
+  queue(was?{op:'untick',date:key(d),habitId:h.id}:{op:'tick',date:key(d),habitId:h.id,points:h.points});
+};
+const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false}});
+$('fSave').onclick=()=>{
+  const name=$('fName').value.trim();let ok=true;
+  if(!name){$('fName').classList.add('err');$('nameErr').textContent='Give your habit a name.';ok=false}
+  if(!fDaysSel.length){$('dayErr').textContent='Pick at least one day.';ok=false}
+  if(!ok)return;
+  const pts=+$('fPts').value,ops=[];
+  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared});ops.push(habitOp(editing));
+    if(S.log[TK]&&S.log[TK][editing.id]!=null){S.log[TK][editing.id]=pts;ops.push({op:'untick',date:TK,habitId:editing.id},{op:'tick',date:TK,habitId:editing.id,points:pts})}
+    toast('Habit updated')}
+  else{const h={id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared};S.habits.push(h);ops.push(habitOp(h));toast('Habit added')}
+  save();queue(...ops);closeSheet();renderAll();
+};
+$('fDel').onclick=()=>{const h=editing;confirmBox(`Delete “${h.name}”?`,'Its check-ins and points will be removed from your history.','Delete',()=>{
+  applyLocal({op:'deleteHabit',id:h.id});save();queue({op:'deleteHabit',id:h.id});closeSheet();renderAll();toast('Habit deleted')})};
+$('resetBtn').hidden=true;$('clearBtn').hidden=true;
+
+/* ---- sign up, recovery code, sign in, forgot PIN ---- */
+const _showOnb=showOnb;
+function legacyHabits(){try{const d=JSON.parse(localStorage.getItem('habit-proto-v1'));return d&&d.habits&&d.habits.length?d:null}catch(e){return null}}
+showOnb=function(step,extra){
+  const o=$('onb');o.classList.add('on');
+  if(step==='welcome'){_showOnb('welcome');return}
+  if(step==='groups'){_showOnb('groups');return}
+  if(step==='create'){
+    _showOnb('create');
+    $('oGo').onclick=async()=>{
+      const n=$('oName').value.trim(),a=fieldErr('oNameErr',n.length<2?'Name needs at least 2 letters.':''),b=fieldErr('oPinErr',pinProblem($('oPin').value,$('oPin2').value));
+      if(!a||!b)return;
+      busy($('oGo'),true);
+      const j=await call('signup',{name:n,color:onbColor,pin:$('oPin').value},m=>fieldErr(/PIN|guess/.test(m)?'oPinErr':'oNameErr',m));
+      busy($('oGo'),false);
+      if(!j)return;
+      SOC.token=j.token;SOC.acct=j.me;SOC.signedIn=true;saveSoc();
+      showOnb('recovery',j.recoveryCode);
+    };
+    return;
+  }
+  if(step==='recovery'){
+    o.innerHTML=`<div class="stepdots"><i class="on"></i><i class="on"></i></div><h1>Save your recovery code</h1>
+      <p class="sub">If you ever forget your PIN, this code lets you set a new one. It's shown <b>only once</b>. Take a screenshot or write it down.</p>
+      <div class="recovery" id="oCode">${esc(extra)}</div>
+      <button class="del" id="oCopy" style="color:var(--ink)">Copy code</button>
+      <label class="savecheck"><input type="checkbox" id="oSaved"><span>I've saved my recovery code</span></label>
+      <div class="grow"></div><button class="save" id="oGo" disabled style="opacity:.5">Continue</button>`;
+    $('oCopy').onclick=()=>{copy(extra);toast('Recovery code copied')};
+    $('oSaved').onchange=e=>{$('oGo').disabled=!e.target.checked;$('oGo').style.opacity=e.target.checked?1:.5};
+    $('oGo').onclick=()=>legacyHabits()?showOnb('import'):(refresh(),showOnb('groups'));
+    return;
+  }
+  if(step==='import'){
+    const d=legacyHabits(),ticks=Object.values(d.log||{}).reduce((a,e)=>a+Object.keys(e).length,0);
+    o.innerHTML=`<h1>Bring your habits?</h1>
+      <p class="sub">This phone has ${d.habits.length} habit${d.habits.length>1?'s':''} from before you had an account:</p>
+      <p class="sub" style="color:var(--ink)">${d.habits.map(h=>esc(h.emoji+' '+h.name)).join(' · ')}</p>
+      <button class="choice" id="oAll"><i>📦</i><div><b>Bring habits and their ticks</b><span>${ticks} tick${ticks===1?'':'s'}, including any sample history.</span></div></button>
+      <button class="choice" id="oOnly"><i>📝</i><div><b>Habits only</b><span>Start your ticks and streaks fresh from today.</span></div></button>
+      <div class="grow"></div><button class="del" id="oFresh" style="color:var(--ink)">Start fresh</button>`;
+    const bring=withTicks=>{
+      const ops=d.habits.filter(h=>/^[\w-]{1,40}$/.test(h.id)).map(h=>habitOp(Object.assign({created:TK},h,withTicks?{}:{created:TK})));
+      if(withTicks)Object.entries(d.log||{}).forEach(([date,e])=>Object.entries(e).forEach(([hid,pts])=>{if(d.habits.some(h=>h.id===hid))ops.push({op:'tick',date,habitId:hid,points:pts})}));
+      ops.forEach(applyLocal);save();queue(...ops);toast(`${d.habits.length} habits brought over`);showOnb('groups');
+    };
+    $('oAll').onclick=()=>bring(true);$('oOnly').onclick=()=>bring(false);$('oFresh').onclick=()=>{refresh();showOnb('groups')};
+    return;
+  }
+  if(step==='signin'){
+    o.innerHTML=`<button class="back" id="oBack">‹ Back</button><h1>Welcome back</h1><p class="sub">Sign in with your name and PIN.</p>
+      <label for="oName">Your name</label><input type="text" id="oName" maxlength="20" autocomplete="username">
+      <label for="oPin">PIN</label><input type="password" class="pin" id="oPin" inputmode="numeric" maxlength="4" autocomplete="current-password"><div class="errmsg" id="oErr"></div>
+      <button class="linkbtn" id="oForgot">Forgot PIN?</button>
+      <div class="grow"></div><button class="save" id="oGo">Sign in</button>`;
+    $('oBack').onclick=()=>showOnb('welcome');$('oForgot').onclick=()=>showOnb('recover');
+    const go=async()=>{busy($('oGo'),true);const j=await call('signin',{name:$('oName').value.trim(),pin:$('oPin').value},'oErr');busy($('oGo'),false);
+      if(!j)return;signedIn(j)};
+    $('oGo').onclick=go;$('oPin').onkeydown=e=>{if(e.key==='Enter')go()};
+    return;
+  }
+  if(step==='recover'){
+    o.innerHTML=`<button class="back" id="oBack">‹ Back</button><h1>Forgot PIN</h1><p class="sub">Use the recovery code you saved when you made your account.</p>
+      <label for="oName">Your name</label><input type="text" id="oName" maxlength="20" autocomplete="username">
+      <label for="oCodeIn">Recovery code</label><input type="text" id="oCodeIn" maxlength="9" placeholder="e.g. K7Q2-M9XP" style="text-transform:uppercase;letter-spacing:.08em">
+      <label for="oPin">New 4-digit PIN</label><input type="password" class="pin" id="oPin" inputmode="numeric" maxlength="4" autocomplete="new-password">
+      <label for="oPin2">New PIN again</label><input type="password" class="pin" id="oPin2" inputmode="numeric" maxlength="4" autocomplete="new-password"><div class="errmsg" id="oErr"></div>
+      <p class="formnote">Lost the code too? Ask the person who owns the Google Sheet.</p>
+      <div class="grow"></div><button class="save" id="oGo">Set new PIN</button>`;
+    $('oBack').onclick=()=>showOnb('signin');
+    $('oGo').onclick=async()=>{
+      if(!fieldErr('oErr',pinProblem($('oPin').value,$('oPin2').value)))return;
+      busy($('oGo'),true);
+      const j=await call('recover',{name:$('oName').value.trim(),recoveryCode:$('oCodeIn').value,newPin:$('oPin').value},'oErr');
+      busy($('oGo'),false);if(!j)return;toast('New PIN set');signedIn(j);
+    };
+  }
+};
+function signedIn(j){
+  const sameUser=SOC.acct&&SOC.acct.id===j.me.id;
+  if(!sameUser){S={habits:[],log:{}};save();OUT=[];saveOut();SOC.groups=[];SOC.friends=[];SOC.requests=[];SOC.people={};setPeople({})}
+  SOC.token=j.token;SOC.acct=j.me;SOC.signedIn=true;saveSoc();
+  $('onb').classList.remove('on');renderAll();toast(`Welcome back, ${j.me.name}`);
+  OUT.length?flush():refresh();
+}
+
+/* ---- profile ---- */
+openEditAccount=function(){
+  let c=SOC.acct.color;
+  openP('Edit name & colour',`<label for="aName">Name</label><input type="text" id="aName" maxlength="20" value="${esc(SOC.acct.name)}"><div class="errmsg" id="aErr"></div>
+    <label>Colour</label>${colorsHTML(c)}<p class="formnote">Everyone in your groups and friends list sees the new name.</p><button class="save" id="aSave">Save</button>`,
+    r=>{bindColors(r,x=>c=x);$('aSave').onclick=async()=>{const n=$('aName').value.trim();if(!fieldErr('aErr',n.length<2?'Name needs at least 2 letters.':''))return;
+      busy($('aSave'),true);const j=await call('updateProfile',{name:n,color:c},'aErr');busy($('aSave'),false);
+      if(!j)return;SOC.acct=j.me;saveSoc();closeP();renderAll();toast('Profile updated')}});
+};
+openChangePin=function(){
+  openP('Change PIN',`<label for="cOld">Current PIN</label><input type="password" class="pin" id="cOld" inputmode="numeric" maxlength="4">
+    <label for="cNew">New PIN</label><input type="password" class="pin" id="cNew" inputmode="numeric" maxlength="4">
+    <label for="cNew2">New PIN again</label><input type="password" class="pin" id="cNew2" inputmode="numeric" maxlength="4"><div class="errmsg" id="cErr"></div>
+    <button class="save" id="cSave">Change PIN</button>`,
+    ()=>{$('cSave').onclick=async()=>{
+      if(!fieldErr('cErr',pinProblem($('cNew').value,$('cNew2').value)))return;
+      busy($('cSave'),true);const j=await call('changePin',{oldPin:$('cOld').value,newPin:$('cNew').value},'cErr');busy($('cSave'),false);
+      if(j){closeP();toast('PIN changed')}}});
+};
+$('signOut').onclick=()=>confirmBox('Sign out on this phone?',OUT.length?`${OUT.length} change${OUT.length>1?'s are':' is'} not sent yet. Connect to the internet first, or they'll be lost.`:'Your data is safe in the Sheet. Sign in again with your name and PIN.','Sign out',async()=>{
+  if(navigator.onLine){await flush();api('signout').catch(()=>{})}
+  SOC.token=null;SOC.signedIn=false;saveSoc();goTab('today');showOnb('signin');
+});
+
+/* ---- friends ---- */
+openAddFriend=function(){
+  openP('Add a friend',`<p class="sub">Ask your friend for their code. It's on their Profile page.</p>
+    <label for="fCode">Friend code</label><input type="text" id="fCode" maxlength="12" placeholder="e.g. AINA-1001" style="text-transform:uppercase"><div class="errmsg" id="fErr"></div>
+    <p class="formnote">Your code: <b>${esc(SOC.acct.code)}</b>. Give it to friends so they can add you.</p><button class="save" id="fSend">Send request</button>`,
+    ()=>{const go=async()=>{busy($('fSend'),true);const j=await call('friendRequest',{code:$('fCode').value},'fErr');busy($('fSend'),false);
+      if(!j)return;closeP();toast(j.accepted?`You and ${j.name} are now friends 🎉`:`Request sent to ${j.name}`);refresh()};
+      $('fSend').onclick=go;$('fCode').onkeydown=e=>{if(e.key==='Enter')go()}});
+};
+const _renderFriends=renderFriends;
+renderFriends=function(){
+  _renderFriends();
+  if(!SOC.acct)return;
+  // the request rows are drawn in SOC.requests order; point their buttons at the Sheet
+  $('frReq').querySelectorAll('.prow').forEach((row,i)=>{const id=SOC.requests[i],m=memberById(id);if(!m)return;
+    row.querySelector('.yes').onclick=async()=>{if(await call('friendRespond',{fromId:id,accept:true})){toast(`You and ${m.name} are now friends`);refresh()}};
+    row.querySelector('.no').onclick=async()=>{if(await call('friendRespond',{fromId:id,accept:false})){toast('Request declined');refresh()}}});
+  (SOC.sent||[]).forEach(id=>{const m=memberById(id);if(!m)return;const d=document.createElement('div');d.className='prow static';
+    d.innerHTML=`${avHTML(m)}<span class="info"><b>${esc(m.name)}</b><br><span class="meta">request sent · waiting for them to accept</span></span>`;$('frReq').appendChild(d)});
+};
+renderMemberActions=function(m){
+  const box=$('mActions');box.innerHTML='';
+  if(SOC.friends.includes(m.id)){const b=document.createElement('button');b.className='del';b.textContent='Remove friend';
+    b.onclick=()=>confirmBox(`Remove ${m.name} as a friend?`,'You stop seeing each other in Friends. Groups are not affected.','Remove',async()=>{
+      if(await call('unfriend',{id:m.id})){closeMember();toast('Friend removed');refresh()}});box.appendChild(b)}
+  else{const p=document.createElement('p');p.className='formnote';p.textContent=`To add ${m.name} as a friend, ask for their friend code.`;box.appendChild(p)}
+};
+
+/* ---- groups ---- */
+openCreateGroup=function(){
+  openP('Create a group',`<label for="gnIn">Group name</label><input type="text" id="gnIn" maxlength="30" placeholder="e.g. Geng Subuh"><div class="errmsg" id="gnErr"></div>
+    <p class="formnote">You'll be the 👑 team leader: only you can rename the group, remove members or delete it. Nobody can see or reset anyone else's PIN.</p><button class="save" id="gnGo">Create group</button>`,
+    ()=>{$('gnGo').onclick=async()=>{const n=$('gnIn').value.trim();if(!fieldErr('gnErr',n?'':'Give the group a name.'))return;
+      busy($('gnGo'),true);const j=await call('groupCreate',{name:n},'gnErr');busy($('gnGo'),false);if(!j)return;
+      SOC.groups.push({id:j.group.id,name:j.group.name,code:j.group.code,leader:true,members:[]});SOC.active=j.group.id;saveSoc();
+      closeP();renderAll();goTab('group');toast(`Created! Invite code ${j.group.code}`);refresh()}});
+};
+openJoinGroup=function(){
+  openP('Join a group',`<label for="jcIn">Invite code</label><input type="text" id="jcIn" maxlength="16" placeholder="e.g. GENGSUBUH-123" style="text-transform:uppercase"><div class="errmsg" id="jcErr"></div>
+    <button class="save" id="jcGo">Join</button>`,
+    ()=>{const go=async()=>{busy($('jcGo'),true);const j=await call('groupJoin',{code:$('jcIn').value},'jcErr');busy($('jcGo'),false);if(!j)return;
+      SOC.active=j.group.id;saveSoc();closeP();goTab('group');toast(`You joined ${j.group.name}`);refresh()};
+      $('jcGo').onclick=go;$('jcIn').onkeydown=e=>{if(e.key==='Enter')go()}});
+};
+openManageMembers=function(){
+  const g=activeGroup();
+  const list=()=>g.members.map(id=>{const m=memberById(id);if(!m)return'';return `<div class="prow static">${avHTML(m)}<span class="info">${esc(m.name)}</span>
+    <div class="reqbtns"><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
+  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
+    const bind=()=>r.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const m=memberById(b.dataset.remove);
+      confirmBox(`Remove ${m.name}?`,`They leave ${g.name}. Their own habits and data stay with them.`,'Remove',async()=>{
+        if(!await call('groupRemove',{groupId:g.id,memberId:m.id}))return;
+        g.members=g.members.filter(x=>x!==m.id);$('mmList').innerHTML=list();bind();renderAll();toast(`${m.name} removed`);refresh()})});
+    bind()});
+};
+saveRename=async function(){const v=$('rInput').value.trim();if(!v){$('rErr').textContent="Name can't be empty.";return}
+  const g=activeGroup();if(!await call('groupRename',{groupId:g.id,name:v},'rErr'))return;
+  g.name=v;saveSoc();renderAll();closeRename();toast('Group renamed');refresh()};
+$('rYes').onclick=saveRename;
+$('gDelete').onclick=()=>{const g=activeGroup();if(!g||!g.leader)return;
+  confirmBox(`Delete ${g.name}?`,`The group and its leaderboard are removed for all ${g.members.length+1} members. Everyone keeps their own habits and history. This can't be undone.`,'Delete group',async()=>{
+    if(!await call('groupDelete',{groupId:g.id}))return;
+    SOC.groups=SOC.groups.filter(x=>x!==g);SOC.active=SOC.groups[0]?.id||null;saveSoc();renderAll();toast(`${g.name} deleted`);refresh()})};
+$('gLeave').onclick=()=>{const g=activeGroup();confirmBox(`Leave ${g.name}?`,"Your habits, streaks and points stay with you. You just stop showing on this group's leaderboard. You can rejoin later with the invite code.",'Leave',async()=>{
+  if(!await call('groupLeave',{groupId:g.id}))return;
+  SOC.groups=SOC.groups.filter(x=>x!==g);SOC.active=SOC.groups[0]?.id||null;saveSoc();renderAll();toast(`You left ${g.name}`);refresh()})};
+$('inviteBtn').onclick=()=>{const g=activeGroup();copy(g.code);toast(`Invite code ${g.code} copied. Share it with your people.`)};
+
+/* buttons wired earlier still point at the demo versions; point them at the live ones */
+$('pEdit').onclick=openEditAccount;$('accEdit').onclick=openEditAccount;$('accPin').onclick=openChangePin;
+$('frAdd').onclick=openAddFriend;$('grCreate').onclick=openCreateGroup;
+$('gEmptyCreate').onclick=openCreateGroup;$('gEmptyJoin').onclick=openJoinGroup;$('gMembers').onclick=openManageMembers;
+
+/* ---- start ---- */
+window.liveStart=function(){
+  try{OUT=JSON.parse(localStorage.getItem(OUT_KEY))||[]}catch(e){OUT=[]}
+  setPeople(SOC.people||{});
+  renderAll();showOnline();
+  // keep in step with the Sheet: when back online, when you return to the app, and every minute
+  // (set up before the sign-in check, so it also works right after signing up or in)
+  addEventListener('online',()=>{OUT.length?flush():refresh()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+  setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+  if(!SOC.token){showOnb(SOC.acct?'signin':'welcome');return}
+  OUT.length?flush():refresh();
+};
+}
+
 applyTheme();
 /* offline: the app keeps working from the saved copy; show a small chip so people know */
 function showOnline(){$('offline').hidden=navigator.onLine}
 addEventListener('online',()=>{showOnline();toast('Back online')});addEventListener('offline',showOnline);showOnline();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-if(SOC.acct&&SOC.signedIn)renderAll();else{renderAll();showOnb(SOC.acct?'signin':'welcome')}
+if(LIVE)liveStart();
+else if(SOC.acct&&SOC.signedIn)renderAll();else{renderAll();showOnb(SOC.acct?'signin':'welcome')}
 </script>
 </body>
 </html>

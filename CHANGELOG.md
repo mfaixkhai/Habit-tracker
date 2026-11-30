@@ -2,6 +2,25 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.6.0 — 2026-11-30
+
+The app now saves to your Google Sheet. Friends, groups and leaderboards are real, and every phone sees the same data.
+
+### Added
+- `config.js` holds the Sheet's web-app link. With a link the app runs in **live mode**; with none (or with `?demo` on the link) it runs in **demo mode** with sample data, as before.
+- **Live sign-up**: name, colour, PIN, then your **recovery code** is shown once (you must tick "I've saved it" to continue).
+- **Forgot PIN?** on the sign-in screen: name + recovery code + new PIN. Old phones are signed out.
+- **Bring your habits?** after sign-up: copy the habits already on this phone to your account, with or without their ticks, or start fresh.
+- **Outbox**: ticks and habit edits are saved on the phone at once and sent to the Sheet in order. Offline, they wait (the chip under the date says how many) and are sent when the internet returns, even after closing the app.
+- Friend requests by code (with "request sent · waiting" rows), accept/decline, remove friend; create/join/leave/delete groups, rename and remove members (leader only): all through the Sheet.
+- The app refreshes from the Sheet when opened, when you come back to it, and every minute while it's open.
+- `tests/live.test.mjs`: 8 tests running the real app against the real backend code on a fake Sheet (two phones for friends and groups). `tests/helpers/fake-backend.mjs` shared with the backend tests. 46 tests in total.
+
+### Changed
+- Existing tests run in demo mode (`?demo`) so they never touch the real Sheet.
+- Service worker version `habits-v0.6.0`; also saves `config.js` for offline use.
+- In live mode, "Reset to sample data" and "Delete all" are hidden; adding a group member as a friend needs their friend code.
+
 ## 0.5.1 — 2026-11-30
 
 Google Sheets backend, ready to deploy. The app itself doesn't change yet; it connects to the Sheet in the next update.
