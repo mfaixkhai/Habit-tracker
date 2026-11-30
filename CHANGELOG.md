@@ -2,6 +2,19 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.3.0 — 2026-11-30
+
+Branch dashboard: see every branch, pull request and test result at one glance.
+
+### Added
+- `branches.html`: vertical timeline, oldest at the top and newest at the bottom.
+  - `main` is the line on the left; branches split off to the right and join back when merged.
+  - Colours: 🟡 waiting for review · 🟣 merged · 🔴 tests failed · ⚪ closed without merging.
+  - Header shows whether `main` passes its tests, when the site last went live, and how many pull requests are waiting.
+  - Tap a branch to open its pull request. ↻ reloads.
+  - Reads live from the GitHub API each time it opens (no login; GitHub allows 60 reads an hour per device, about 15 page opens).
+- 4 tests for the dashboard using fake GitHub data (16 tests total).
+
 ## 0.2.0 — 2026-11-30
 
 Opens fullscreen like a normal app on phones.
