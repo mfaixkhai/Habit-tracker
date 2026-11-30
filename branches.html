@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Branches</title>
+<meta name="description" content="Branches, pull requests and test results for the habit tracker, oldest at the top.">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Branches">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#fbfaf7; --card:#ffffff; --ink:#1f1d1a; --muted:#7a746b; --line:#e7e2d9; --rail:#b9b1a5;
+  --open:#c98a12; --open-soft:#fbefd6; --merged:#7c5cd6; --merged-soft:#ece6fb;
+  --fail:#c8402e; --fail-soft:#fbe1dc; --closed:#9c958a; --closed-soft:#efe9e0;
+  --ok:#2f9e6b; --accent:#e8623a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1a18; --card:#252321; --ink:#f2efe9; --muted:#9c958a; --line:#34312d; --rail:#5a554e;
+    --open:#e6a93a; --open-soft:#3a2e15; --merged:#a58bf0; --merged-soft:#2c2442;
+    --fail:#ff6b57; --fail-soft:#40211c; --closed:#8a8378; --closed-soft:#2e2b28; --ok:#3fbf85; --accent:#ff7a50;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1a18; --card:#252321; --ink:#f2efe9; --muted:#9c958a; --line:#34312d; --rail:#5a554e;
+  --open:#e6a93a; --open-soft:#3a2e15; --merged:#a58bf0; --merged-soft:#2c2442;
+  --fail:#ff6b57; --fail-soft:#40211c; --closed:#8a8378; --closed-soft:#2e2b28; --ok:#3fbf85; --accent:#ff7a50;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{max-width:560px;margin:0 auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}
+header{padding:calc(16px + env(safe-area-inset-top)) 0 12px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:22px;letter-spacing:-.02em;flex:1}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
+.refresh{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.refresh.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.note.warn{color:var(--fail)}
+
+/* timeline */
+.tl{margin-top:14px}
+.row{display:grid;grid-template-columns:72px 1fr;min-height:26px;position:relative}
+.rail{position:relative}
+.rail svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rail svg *{vector-effect:non-scaling-stroke}
+.dot{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--bg);box-sizing:content-box}
+.lbl{padding:8px 0 8px 4px;min-width:0}
+.lbl .t{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.lbl .m{font-size:12px;color:var(--muted)}
+.main-row .lbl{padding:10px 0 10px 4px}
+.card{display:block;border-radius:14px;padding:10px 12px;margin:6px 0;border:1px solid transparent}
+.card .t{display:flex;gap:6px;align-items:center}
+.card .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .d{font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .m{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.card.open{background:var(--open-soft)}
+.card.merged{background:var(--merged-soft)}
+.card.fail{background:var(--fail-soft)}
+.card.closed{background:var(--closed-soft)}
+.card:active{transform:scale(.99)}
+.now{display:grid;grid-template-columns:72px 1fr;align-items:center;margin-top:2px}
+.now .arrow{text-align:center;width:32px;color:var(--rail);font-size:14px}
+.now span{font-size:13px;color:var(--muted);font-weight:600}
+.empty{padding:30px 0;text-align:center;color:var(--muted)}
+footer{margin-top:20px;font-size:12px;color:var(--muted);text-align:center}
+footer a{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Branches<small id="repoName">mfaixkhai/habit-tracker</small></h1>
+    <button class="refresh" id="refresh" aria-label="Refresh">↻</button>
+  </div>
+  <div class="status" id="status"><span class="chip">Loading…</span></div>
+  <div class="legend">
+    <span>🟡 waiting for review</span>
+    <span>🟣 merged</span>
+    <span>🔴 tests failed</span>
+    <span>⚪ closed, not merged</span>
+  </div>
+  <p class="note" id="note"></p>
+</header>
+
+<main class="tl" id="tl"></main>
+
+<footer>Oldest at the top, newest at the bottom. Tap a branch to open its pull request.<br>
+<a href="./">← Back to Habits</a></footer>
+
+<script>
+const OWNER='mfaixkhai', REPO='habit-tracker', API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+const RAIL_X=16, BR_X=46;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function ago(s){const m=Math.round((Date.now()-new Date(s))/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+'h ago';return Math.round(h/24)+'d ago'}
+
+async function getJSON(path){
+  const r=await fetch(API+path,{headers:{Accept:'application/vnd.github+json'}});
+  if(r.status===403||r.status===429){const e=new Error('rate');e.reset=r.headers.get('x-ratelimit-reset');throw e}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function loadLive(){
+  const [commits,pulls,runs]=await Promise.all([
+    getJSON('/commits?sha=main&per_page=100'),
+    getJSON('/pulls?state=all&per_page=100'),
+    getJSON('/actions/runs?per_page=100'),
+  ]);
+  return {commits,pulls,runs:runs.workflow_runs||[],at:new Date().toISOString()};
+}
+
+/* --- test status for a commit --- */
+function testsFor(runs,sha){
+  const r=runs.filter(x=>x.head_sha===sha&&x.name!=='pages build and deployment').sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+  if(!r)return null;
+  if(r.status!=='completed')return {k:'run',txt:'⏳ testing'};
+  return r.conclusion==='success'?{k:'ok',txt:'✅ tests pass'}:{k:'fail',txt:'🔴 tests failed'};
+}
+
+/* --- build the ordered timeline: main's first-parent chain, oldest first --- */
+function build(d){
+  const bySha=new Map(d.commits.map(c=>[c.sha,c]));
+  const chain=[];let c=d.commits[0];
+  while(c){chain.push(c);c=c.parents[0]&&bySha.get(c.parents[0].sha)}
+  chain.reverse();
+  const prByMerge=new Map(d.pulls.filter(p=>p.merged_at&&p.merge_commit_sha).map(p=>[p.merge_commit_sha,p]));
+  const items=[];
+  chain.forEach(c=>{
+    const pr=prByMerge.get(c.sha);
+    const date=c.commit.committer.date;
+    if(pr)items.push({type:'pr',pr,state:'merged',date,mergeSha:c.sha});
+    else items.push({type:'commit',c,date});
+  });
+  // closed without merging: slot in by close date
+  d.pulls.filter(p=>p.state==='closed'&&!p.merged_at).forEach(pr=>items.push({type:'pr',pr,state:'closed',date:pr.closed_at}));
+  items.sort((a,b)=>a.date.localeCompare(b.date));
+  // still open: always at the bottom, oldest first
+  d.pulls.filter(p=>p.state==='open').sort((a,b)=>a.created_at.localeCompare(b.created_at))
+    .forEach(pr=>items.push({type:'pr',pr,state:'open',date:pr.created_at}));
+  return items;
+}
+
+/* --- drawing helpers --- */
+const svg=inner=>`<svg viewBox="0 0 72 100" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
+const mainLine=(from=0,to=100)=>`<line x1="${RAIL_X}" y1="${from}" x2="${RAIL_X}" y2="${to}" stroke="var(--rail)" stroke-width="3"/>`;
+const brLine=(col,from=0,to=100)=>`<line x1="${BR_X}" y1="${from}" x2="${BR_X}" y2="${to}" stroke="${col}" stroke-width="3"/>`;
+const forkPath=col=>`<path d="M${RAIL_X} 0 L${RAIL_X} 30 Q${RAIL_X} 60 ${(RAIL_X+BR_X)/2} 60 Q${BR_X} 60 ${BR_X} 90 L${BR_X} 100" fill="none" stroke="${col}" stroke-width="3"/>`;
+const joinPath=col=>`<path d="M${BR_X} 0 L${BR_X} 10 Q${BR_X} 40 ${(RAIL_X+BR_X)/2} 40 Q${RAIL_X} 40 ${RAIL_X} 70" fill="none" stroke="${col}" stroke-width="3"/>`;
+const dot=(x,col,top='50%')=>`<span class="dot" style="left:${x}px;top:${top};background:${col}"></span>`;
+const COL={open:'var(--open)',merged:'var(--merged)',fail:'var(--fail)',closed:'var(--closed)'};
+
+function render(d,source){
+  const items=build(d);
+  const tl=$('tl');
+  if(!items.length){tl.innerHTML='<div class="empty">No commits yet.</div>';return}
+  let h='';
+  items.forEach((it,i)=>{
+    const last=i===items.length-1;
+    // after the last merged item, main continues only if there are later items
+    if(it.type==='commit'){
+      const first=i===0, msg=it.c.commit.message.split('\n')[0];
+      h+=`<a class="row main-row" href="${esc(it.c.html_url)}" target="_blank" rel="noopener">
+        <div class="rail">${svg(mainLine(first?50:0,100))}${dot(RAIL_X,'var(--ink)')}</div>
+        <div class="lbl"><div class="t">${esc(msg)}</div><div class="m">${fmtDate(it.date)} · ${esc(it.c.sha.slice(0,7))}${first?' · start':''}</div></div></a>`;
+      return;
+    }
+    const pr=it.pr, tests=testsFor(d.runs,pr.head.sha);
+    let st=it.state; if(st==='open'&&tests&&tests.k==='fail')st='fail';
+    const col=COL[st];
+    const badge={open:'🟡 waiting for review',merged:'🟣 merged',fail:'🔴 tests failed',closed:'⚪ closed'}[st];
+    const when=it.state==='merged'?'merged '+fmtDate(pr.merged_at):it.state==='closed'?'closed '+fmtDate(pr.closed_at):'opened '+fmtDate(pr.created_at);
+    // fork
+    h+=`<div class="row" style="min-height:22px"><div class="rail">${svg(mainLine()+forkPath(col))}</div><div></div></div>`;
+    // branch card
+    const branchLine=it.state==='merged'?brLine(col):brLine(col,0,50);
+    h+=`<div class="row"><div class="rail">${svg(mainLine()+branchLine)}${dot(BR_X,col)}</div>
+      <div class="lbl" style="padding:0"><a class="card ${st}" href="${esc(pr.html_url)}" target="_blank" rel="noopener">
+        <div class="t"><span>${esc(pr.head.ref)}</span></div>
+        <div class="d">${esc(pr.title)}</div>
+        <div class="m"><span>PR #${pr.number}</span><span>${badge}</span>${tests&&st!=='fail'?`<span>${tests.txt}</span>`:''}<span>${when}</span></div>
+      </a></div></div>`;
+    // join + merge commit on main
+    if(it.state==='merged'){
+      h+=`<div class="row" style="min-height:22px"><div class="rail">${svg(mainLine()+joinPath(col))}</div><div></div></div>`;
+      h+=`<a class="row main-row" href="https://github.com/${OWNER}/${REPO}/commit/${esc(it.mergeSha)}" target="_blank" rel="noopener">
+        <div class="rail">${svg(mainLine())}${dot(RAIL_X,col)}</div>
+        <div class="lbl"><div class="t">Merge ${esc(pr.head.ref)}</div><div class="m">${fmtDate(pr.merged_at)} · into main</div></div></a>`;
+    }
+  });
+  h+=`<div class="now"><div class="arrow">▼</div><span>now</span></div>`;
+  tl.innerHTML=h;
+
+  // header status
+  const mainSha=d.commits[0].sha, mt=testsFor(d.runs,mainSha);
+  const pages=d.runs.filter(r=>r.name==='pages build and deployment'&&r.conclusion==='success').sort((a,b)=>b.updated_at.localeCompare(a.updated_at))[0];
+  const openN=d.pulls.filter(p=>p.state==='open').length;
+  $('status').innerHTML=[
+    `<span class="chip">main ${mt?mt.txt:'· no tests yet'}</span>`,
+    pages?`<span class="chip">🌐 live ${ago(pages.updated_at)}</span>`:'',
+    `<span class="chip">${openN?`🟡 ${openN} waiting for you`:'Nothing waiting'}</span>`,
+  ].join('');
+  $('note').className='note';
+  $('note').textContent=source==='snapshot'?`Snapshot from ${new Date(d.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Open the live page to see the latest.`:`Updated ${new Date(d.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  requestAnimationFrame(()=>window.scrollTo({top:document.body.scrollHeight}));
+}
+
+async function refresh(){
+  const btn=$('refresh');btn.classList.add('spin');
+  try{render(await loadLive(),'live')}
+  catch(e){
+    if(window.SNAPSHOT&&e.message!=='rate'){render(window.SNAPSHOT,'snapshot');return}
+    if(window.SNAPSHOT)render(window.SNAPSHOT,'snapshot');
+    $('note').className='note warn';
+    $('note').textContent=e.message==='rate'
+      ?`GitHub limit reached (60 checks an hour). Try again after ${e.reset?new Date(e.reset*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'a while'}.`
+      :(window.SNAPSHOT?'Can’t reach GitHub, showing a saved snapshot.':'Can’t reach GitHub. Check your internet and tap ↻.');
+    if(!window.SNAPSHOT&&!$('tl').innerHTML)$('tl').innerHTML='<div class="empty">Nothing to show yet.</div>';
+  }
+  finally{btn.classList.remove('spin')}
+}
+$('refresh').onclick=refresh;
+refresh();
+</script>
+</body>
+</html>
