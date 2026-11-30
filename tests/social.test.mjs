@@ -1,0 +1,141 @@
+// Sign-up, groups, friends and profile settings (prototype: everything stored on the device).
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const APP = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
+let browser, page, errors;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); });
+
+const ACCOUNT = { name: 'Faiq', color: '#e8623a', salt: 's', pinHash: 'h', joined: '2026-11-30', code: 'FAIQ-1234' };
+async function open(social, viewport = { width: 390, height: 844 }) {
+  page = await browser.newPage({ viewport });
+  errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(APP);
+  await page.evaluate(s => { localStorage.clear(); if (s) localStorage.setItem('habit-proto-social-v1', JSON.stringify(s)); }, social);
+  await page.reload();
+}
+const signedIn = extra => ({ acct: ACCOUNT, signedIn: true, groups: [], active: null, friends: [], requests: [], theme: 'auto', weekStart: 1, ...extra });
+const tab = name => page.click(`nav button[data-s=${name}]`);
+const noErrors = () => assert.deepEqual(errors, [], 'page threw errors');
+beforeEach(() => { errors = []; });
+
+test('Sign-up: checks name and PIN, then offers groups', async () => {
+  await open(null);
+  assert.ok(await page.isVisible('#onb.on'), 'sign-up shows on first open');
+  await page.click('#oNew');
+  await page.click('#oGo');
+  assert.match(await page.textContent('#oNameErr'), /at least 2 letters/);
+  await page.fill('#oName', 'Faiq');
+  await page.fill('#oPin', '1234'); await page.fill('#oPin2', '1234'); await page.click('#oGo');
+  assert.match(await page.textContent('#oPinErr'), /Too easy/);
+  await page.fill('#oPin', '2580'); await page.fill('#oPin2', '2581'); await page.click('#oGo');
+  assert.match(await page.textContent('#oPinErr'), /don't match/);
+  await page.fill('#oPin2', '2580'); await page.click('#oGo');
+  await page.waitForSelector('#oCreate');
+  assert.match(await page.textContent('#onb h1'), /Faiq/);
+  await page.click('#oSkip');
+  assert.ok(await page.isHidden('#onb.on'));
+  noErrors();
+});
+
+test('Sign-in: wrong PIN is refused, right PIN gets in, and the phone remembers', async () => {
+  await open(null);
+  await page.click('#oNew'); await page.fill('#oName', 'Faiq'); await page.fill('#oPin', '2580'); await page.fill('#oPin2', '2580'); await page.click('#oGo');
+  await page.waitForSelector('#oSkip'); await page.click('#oSkip');
+  await tab('profile'); await page.click('#signOut'); await page.click('#dlgYes');
+  await page.fill('#oName', 'faiq'); await page.fill('#oPin', '9999'); await page.click('#oGo');
+  assert.match(await page.textContent('#oErr'), /Wrong PIN/);
+  await page.fill('#oPin', '2580'); await page.click('#oGo');
+  await page.waitForTimeout(100);
+  assert.ok(await page.isHidden('#onb.on'));
+  await page.reload();
+  assert.ok(!(await page.isVisible('#onb.on')), 'no sign-in after reload');
+  noErrors();
+});
+
+test('Groups: join by code as a member (no leader controls), create one as leader', async () => {
+  await open(signedIn());
+  await tab('group');
+  assert.ok(await page.isVisible('#gEmpty'));
+  await page.click('#gEmptyJoin'); await page.waitForTimeout(300);
+  await page.fill('#jcIn', 'nope'); await page.click('#jcGo');
+  assert.match(await page.textContent('#jcErr'), /No group/);
+  await page.fill('#jcIn', 'family-fit'); await page.click('#jcGo'); await page.waitForTimeout(300);
+  assert.equal(await page.textContent('#gName'), 'Family Fit');
+  assert.ok(await page.isHidden('#gMembers'), 'members cannot manage');
+  assert.ok(await page.isHidden('#gPen'), 'members cannot rename');
+  assert.ok(await page.isVisible('#gLeave'));
+  await tab('profile'); await page.click('#grCreate'); await page.waitForTimeout(300);
+  await page.fill('#gnIn', 'Geng Subuh'); await page.click('#gnGo'); await page.waitForTimeout(300);
+  assert.equal(await page.textContent('#gName'), 'Geng Subuh');
+  assert.ok(await page.isVisible('#gMembers'), 'leader can manage');
+  assert.equal(await page.locator('#gSwitch button').count(), 2, 'switch between two groups');
+  noErrors();
+});
+
+test('Groups: leader removes a member', async () => {
+  await open(signedIn({ groups: [{ id: 'g1', name: 'Geng Subuh', code: 'X', leader: true, members: ['m1', 'm2', 'm3', 'm4'] }], active: 'g1' }));
+  await tab('group');
+  assert.equal(await page.locator('#board .brow').count(), 5);
+  await page.click('#gMembers'); await page.waitForTimeout(300);
+  await page.click('[data-remove="m4"]'); await page.click('#dlgYes'); await page.waitForTimeout(200);
+  assert.equal(await page.locator('#mmList .prow').count(), 3);
+  await page.click('#pClose'); await page.waitForTimeout(300);
+  assert.equal(await page.locator('#board .brow').count(), 4);
+  noErrors();
+});
+
+test('Friends: one graph per person on one shared scale, requests and add by code', async () => {
+  await open(signedIn({ friends: ['m1', 'm2'], requests: ['m4'] }));
+  await tab('friends');
+  assert.deepEqual(await page.$$eval('.fcard .info b', e => e.map(x => x.textContent)), ['You', 'Aina', 'Hafiz']);
+  assert.match(await page.textContent('#frScale'), /Same scale for everyone: 0 to \d+ pts/);
+  await page.click('#frReq .yes');
+  assert.equal(await page.locator('.fcard').count(), 4);
+  await page.click('#frAdd'); await page.waitForTimeout(300);
+  await page.fill('#fCode', 'SITI-1003'); await page.click('#fSend');
+  await page.waitForFunction(() => document.querySelectorAll('.fcard').length === 5, null, { timeout: 4000 });
+  await page.click('#frRange button[data-r="30"]');
+  assert.equal(await page.locator('.fcard').count(), 5);
+  noErrors();
+});
+
+test("Friends: tapping a graph moves it to the top with their habits filling the space below", async () => {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 430, height: 1200 }]) {
+    await open(signedIn({ friends: ['m1', 'm2'] }), viewport);
+    await tab('friends');
+    await page.click('.fcard[data-id=m2]'); await page.waitForTimeout(400);
+    assert.equal(await page.textContent('#mName'), 'Hafiz');
+    const g = await page.locator('#mGraph').boundingBox(), s = await page.locator('#mSheet').boundingBox();
+    assert.ok(g.y < 40, 'graph at the top');
+    assert.ok(Math.abs(s.y - (g.y + g.height) - 8) <= 2, 'details start right under the graph');
+    assert.ok(Math.abs(s.y + s.height - viewport.height) <= 1, 'details reach the bottom');
+    await page.click('#mGraph'); await page.waitForTimeout(350);
+    assert.equal(await page.locator('#mGraph').count(), 0, 'tapping the graph closes it');
+    noErrors();
+  }
+});
+
+test('Profile: stats, achievements, name rules, theme and week start', async () => {
+  await open(signedIn({ groups: [{ id: 'g1', name: 'Geng Subuh', code: 'X', leader: true, members: ['m1'] }], active: 'g1' }));
+  await tab('profile');
+  assert.equal(await page.textContent('#pName'), 'Faiq');
+  assert.match(await page.textContent('#pMeta'), /Team leader · Geng Subuh/);
+  assert.equal(await page.locator('#ach div').count(), 6);
+  await page.click('#accEdit'); await page.waitForTimeout(300);
+  await page.fill('#aName', 'Aina'); await page.click('#aSave');
+  assert.match(await page.textContent('#aErr'), /already has this name/);
+  await page.fill('#aName', 'Faiq K'); await page.click('#aSave');
+  assert.equal(await page.textContent('#pName'), 'Faiq K');
+  await page.click('#setTheme button[data-v=dark]');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await page.click('#setWeek button[data-v="0"]');
+  await tab('group');
+  assert.match(await page.textContent('#gSub'), /resets every Sunday/);
+  noErrors();
+});
