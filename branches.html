@@ -221,6 +221,7 @@ async function refresh(){
   const btn=$('refresh');btn.classList.add('spin');
   try{render(await loadLive(),'live')}
   catch(e){
+    if(window.SNAPSHOT&&e.message!=='rate'){render(window.SNAPSHOT,'snapshot');return}
     if(window.SNAPSHOT)render(window.SNAPSHOT,'snapshot');
     $('note').className='note warn';
     $('note').textContent=e.message==='rate'
