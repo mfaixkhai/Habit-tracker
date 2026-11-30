@@ -209,9 +209,86 @@ button.brow.me{background:var(--accent-soft)}
 .gname{background:none;border:none;font:inherit;padding:0;text-align:left;display:inline}
 .gname .pen{font-size:18px;color:var(--muted);vertical-align:middle;margin-left:2px}
 nav{display:flex;border-top:1px solid var(--line);background:var(--phone);padding:8px 8px 18px}
-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;min-width:0;background:none;border:none;color:var(--muted);font-size:10.5px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button i{font-style:normal;font-size:20px}
 nav button.active{color:var(--accent);font-weight:600}
+
+[hidden]{display:none!important}
+/* profile */
+.phead{display:flex;align-items:center;gap:14px}
+.phead .av{width:64px;height:64px;font-size:26px}
+.phead .info{flex:1;min-width:0}
+.phead h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.codechip{margin-top:12px;border:1px dashed var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--muted);width:100%;text-align:left}
+.codechip b{font-family:ui-monospace,Menlo,monospace;color:var(--ink);letter-spacing:.04em}
+.secthead{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px}
+.secthead .section-label{margin:0}
+.mini-btn{border:none;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:6px 11px;border-radius:99px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;text-align:left;font-size:15px}
+.prow .info{flex:1;min-width:0}
+.prow .info .meta{font-size:12px}
+.prow .chev{color:var(--muted);font-size:18px}
+.prow .av{width:34px;height:34px;font-size:14px}
+.prow.static{cursor:default}
+.prow .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--done-soft);color:var(--done)}
+.reqbtns{display:flex;gap:6px}
+.reqbtns button{border:none;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:600}
+.reqbtns .yes{background:var(--done);color:#fff}
+.reqbtns .no{background:var(--miss)}
+.seg.segsm{margin:0;flex:0 0 auto}
+.seg.segsm button{flex:0 0 auto;padding:7px 12px;font-size:13px;min-height:34px}
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ach div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;font-weight:600}
+.ach div b{display:block;font-size:24px;line-height:1.3}
+.ach div small{display:block;font-weight:500;color:var(--muted)}
+.ach .lock{opacity:.5}
+.ach .lock b{filter:grayscale(1)}
+.foot{text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
+.foot a{color:inherit}
+.gswitch{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.gswitch:empty{display:none}
+.gswitch button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.gswitch button.on{background:var(--ink);color:var(--phone);border-color:var(--ink)}
+.pill.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;padding:0}
+.colors button.sel{border-color:var(--ink)}
+input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
+.formnote{font-size:12px;color:var(--muted);margin-top:6px}
+/* friends tab: one small chart per person, all on the same scale */
+.fcard{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 8px;margin-bottom:10px;text-align:left}
+.fcard.me{border-color:var(--accent);border-width:1.5px}
+.fcard:active{transform:scale(.99)}
+.fhead{display:flex;align-items:center;gap:10px}
+.fhead .av{width:34px;height:34px;font-size:14px}
+.fhead .info{flex:1;min-width:0}
+.fhead .info b{display:block}
+.fhead .info span{font-size:12px;color:var(--muted)}
+.fhead .today{text-align:right;font-size:12px;color:var(--muted)}
+.fhead .today b{display:block;font-size:16px;color:var(--ink)}
+.fchart{display:block;width:100%;height:86px;margin-top:6px;overflow:visible}
+.fchart text{fill:var(--muted);font-size:10px}
+.faxis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px}
+.fhint{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+
+.mgraph{position:absolute;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:12;transition:transform .3s ease,opacity .25s;opacity:0;cursor:pointer}
+.mgraph.show{opacity:1}
+.mgraph .fcard{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.mgraph .fchart{height:104px}
+
+/* sign up / sign in */
+.onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+.onb.on{display:flex}
+.onb .logo{width:72px;height:72px;border-radius:20px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:38px;margin-bottom:18px}
+.onb .grow{flex:1}
+.onb .back{background:none;border:none;color:var(--accent);font-weight:600;align-self:flex-start;margin-bottom:14px;padding:0}
+.onb .choice{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:10px;text-align:left}
+.onb .choice b{display:block}
+.onb .choice span{font-size:13px;color:var(--muted)}
+.onb .choice i{font-style:normal;font-size:28px}
+.stepdots{display:flex;gap:6px;margin-bottom:18px}
+.stepdots i{width:22px;height:5px;border-radius:9px;background:var(--line)}
+.stepdots i.on{background:var(--accent)}
 
 /* ---- Real phone or home-screen app: fill the whole screen, no mockup frame ---- */
 @media (max-width:500px), (display-mode: standalone){
@@ -227,7 +304,7 @@ nav button.active{color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
-<p class="note">Prototype with sample data. Your changes are kept in this browser.</p>
+<p class="note">Prototype with sample data, kept in this browser. Demo codes: groups <b>GENG-SUBUH</b>, <b>FAMILY-FIT</b> · friends <b>AINA-1001</b>, <b>HAFIZ-1002</b>, <b>SITI-1003</b>, <b>MAK-1005</b></p>
 <div class="phone" id="phone">
 
   <!-- TODAY -->
@@ -279,31 +356,82 @@ nav button.active{color:var(--accent);font-weight:600}
     <div class="hcard" id="brk"></div>
   </section>
 
+  <!-- FRIENDS -->
+  <section class="screen" id="friends">
+    <div class="toprow"><div><h1>Friends</h1><p class="sub" id="frSub"></p></div><button class="pill" id="frAdd">＋ Add</button></div>
+    <div id="frReq"></div>
+    <div class="seg" id="frRange"><button data-r="7" class="on">7 days</button><button data-r="30">30 days</button></div>
+    <p class="meta" id="frScale" style="margin:-6px 0 10px"></p>
+    <div id="frCharts"></div>
+  </section>
+
   <!-- GROUP -->
   <section class="screen" id="group">
-    <div class="toprow"><div><h1><button class="gname" id="gNameBtn" aria-label="Edit group name"><span id="gName">Geng Istiqamah</span> <span class="pen">✎</span></button></h1><p class="sub" id="gSub"></p></div><button class="pill" id="inviteBtn">Invite</button></div>
+    <div id="gEmpty" class="empty" hidden>
+      <div style="font-size:40px">👥</div><b>You're not in a group yet</b><br>Create one and invite people, or join with a code.
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="pill" id="gEmptyCreate">＋ Create</button><button class="pill ghost" id="gEmptyJoin">Join with code</button></div>
+    </div>
+    <div id="gBody">
+    <div class="gswitch" id="gSwitch"></div>
+    <div class="toprow"><div><h1><button class="gname" id="gNameBtn" aria-label="Edit group name"><span id="gName"></span> <span class="pen" id="gPen">✎</span></button></h1><p class="sub" id="gSub"></p></div><button class="pill" id="inviteBtn">Invite</button></div>
+    <button class="prow" id="gMembers" style="margin-top:10px"><span class="info">👑 Members &amp; PIN resets</span><span class="chev">›</span></button>
     <div class="seg" id="gRange"><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div>
     <div class="podium" id="podium"></div>
     <div class="hcard" id="board"></div>
     <p class="section-label">Today</p>
     <div id="gToday"></div>
+    <button class="linkbtn" id="gLeave">Leave this group</button>
+    </div>
   </section>
 
-  <!-- HABITS -->
-  <section class="screen" id="habits">
-    <div class="toprow"><h1>Habits</h1><button class="pill" id="newBtn">＋ New</button></div>
-    <p class="section-label">Your habits · tap to edit</p>
+  <!-- PROFILE -->
+  <section class="screen" id="profile">
+    <div class="phead">
+      <span class="av" id="pAv"></span>
+      <div class="info"><h1 id="pName"></h1><p class="sub" id="pMeta"></p></div>
+      <button class="navbtn" id="pEdit" aria-label="Edit name and colour">✎</button>
+    </div>
+    <button class="codechip" id="pCode"></button>
+    <div class="tiles" style="margin-top:14px">
+      <div class="tile"><span>Total points</span><b class="num" id="stTot">0</b></div>
+      <div class="tile"><span>Best streak</span><b class="num" id="stBest">0</b></div>
+      <div class="tile"><span>Perfect days</span><b class="num" id="stPerf">0</b></div>
+    </div>
+
+    <p class="section-label">Achievements</p>
+    <div class="ach" id="ach"></div>
+
+
+    <div class="secthead"><p class="section-label" id="grLabel">Groups</p><button class="mini-btn" id="grCreate">＋ Create</button></div>
+    <div id="grList"></div>
+
+    <div class="secthead"><p class="section-label">My habits · tap to edit</p><button class="mini-btn" id="newBtn">＋ New</button></div>
     <div id="existing"></div>
-    <button class="linkbtn" id="resetBtn">Reset to sample data</button>
-    <button class="linkbtn" id="clearBtn" style="margin-top:0">Start fresh (delete everything)</button>
+
+    <p class="section-label">My account</p>
+    <button class="prow" id="accEdit"><span class="info">Edit name &amp; colour</span><span class="chev">›</span></button>
+    <button class="prow" id="accPin"><span class="info">Change PIN</span><span class="chev">›</span></button>
+
+    <p class="section-label">App</p>
+    <div class="prow static"><span class="info">Theme</span>
+      <div class="seg segsm" id="setTheme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="prow static"><span class="info">Week starts</span>
+      <div class="seg segsm" id="setWeek"><button data-v="1">Mon</button><button data-v="0">Sun</button></div></div>
+    <button class="prow" id="backupBtn"><span class="info">Backup my data<br><span class="meta">Saves a file you can keep</span></span><span class="chev">›</span></button>
+    <button class="linkbtn" id="resetBtn">Reset habits to sample data</button>
+    <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
+
+    <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
+    <p class="foot">Habits v0.4.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
     <button class="active" data-s="today"><i>☀️</i>Today</button>
     <button data-s="history"><i>📅</i>History</button>
     <button data-s="data"><i>📈</i>Data</button>
+    <button data-s="friends"><i>🤝</i>Friends</button>
     <button data-s="group"><i>👥</i>Group</button>
-    <button data-s="habits"><i>✏️</i>Habits</button>
+    <button data-s="profile"><i>👤</i>Profile</button>
   </nav>
 
   <!-- Add / edit sheet -->
@@ -354,7 +482,15 @@ nav button.active{color:var(--accent);font-weight:600}
     <div id="mHabits"></div>
     <p class="meta" id="mPrivate" style="margin-top:6px"></p>
     <button class="save" id="cheerBtn">👏 Send a cheer</button>
+    <div id="mActions"></div>
   </div>
+
+  <!-- Generic profile sheet (forms) -->
+  <div class="shade" id="pShade"></div>
+  <div class="sheet" id="pSheet"><div class="grab"></div><div id="pBody"></div></div>
+
+  <!-- Sign up / sign in -->
+  <div class="onb" id="onb"></div>
 
   <!-- Rename dialog -->
   <div class="shade shade2" id="rShade"></div>
@@ -670,7 +806,13 @@ const MEMBERS=[
   {id:'m2',name:'Hafiz',color:'#2f7fd1',rate:.62,max:55,habits:[['🏋️','Gym',20],['📵','No phone lepas 11pm',15],['📖','Baca buku',10]],priv:2},
   {id:'m3',name:'Siti',color:'#d1477a',rate:.85,max:40,habits:[['🙏','Solat awal waktu',20],['💧','Minum air',5],['🥗','Makan sayur',10],['✍️','Journal',5]],priv:0},
   {id:'m4',name:'Danial',color:'#c98a12',rate:.45,max:60,habits:[['🏃','Lari 5km',20],['😴','Tidur sebelum 12',10],['🧹','Kemas bilik',10]],priv:1},
+  {id:'m5',name:'Mak',color:'#2f9e6b',rate:.82,max:30,habits:[['🙏','Solat Dhuha',10],['🚶','Jalan pagi',10],['💧','Minum air',5]],priv:1},
+  {id:'m6',name:'Abah',color:'#5b6b7a',rate:.6,max:35,habits:[['🚶','Jalan 5000 langkah',15],['📖','Baca Quran',10],['💊','Makan ubat',5]],priv:1},
+  {id:'m7',name:'Adik',color:'#b0457f',rate:.5,max:30,habits:[['📚','Ulangkaji 1 jam',15],['🎮','Game max 1 jam',10]],priv:1},
 ];
+// Demo codes (stand in for the Google Sheet lookups)
+const FRIEND_CODES={'AINA-1001':'m1','HAFIZ-1002':'m2','SITI-1003':'m3','DANIAL-1004':'m4','MAK-1005':'m5','ABAH-1006':'m6','ADIK-1007':'m7'};
+const GROUP_DIR={'GENG-SUBUH':{name:'Geng Subuh',members:['m1','m2','m3','m4']},'FAMILY-FIT':{name:'Family Fit',members:['m5','m6','m7']}};
 const prnd=s=>{const x=Math.sin(s)*10000;return x-Math.floor(x)};
 const memScore=(m,d)=>{const i=Math.round((TODAY-d)/864e5),k=+m.id.slice(1);return Math.round(m.max*Math.min(1,prnd(i*17+k*101)*.5+m.rate*.65)/5)*5};
 const memDone=(m,j)=>prnd(j*13+(+m.id.slice(1))*29)<m.rate;
@@ -678,23 +820,32 @@ let gRange='week';
 const cheered=new Set();
 function windowDays(){
   const out=[];let d=new Date(TODAY);
-  const start=gRange==='week'?addDays(TODAY,-((TODAY.getDay()+6)%7)):new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+  const start=gRange==='week'?addDays(TODAY,-((TODAY.getDay()-SOC.weekStart+7)%7)):new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
   while(d>=start){out.push(new Date(d));d=addDays(d,-1)}
   return out;
 }
 function groupRows(){
   const ds=windowDays();
-  const me={id:'me',name:'You',color:'var(--accent)',me:true,
+  const me={id:'me',name:'You',color:SOC.acct?SOC.acct.color:'var(--accent)',me:true,
     total:ds.reduce((a,d)=>a+scoreOf(d),0),today:scoreOf(TODAY),todayMax:maxOf(TODAY)};
-  const rows=MEMBERS.map(m=>({...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),today:m.habits.reduce((t,h,j)=>t+(memDone(m,j)?h[2]:0),0)+(m.priv&&memDone(m,9)?m.priv*5:0),todayMax:m.habits.reduce((t,h)=>t+h[2],0)+m.priv*5}));
+  const g=activeGroup(), ids=g?g.members:[];
+  const rows=MEMBERS.filter(m=>ids.includes(m.id)).map(m=>({...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),...memToday(m)}));
   return [me,...rows].sort((a,b)=>b.total-a.total);
 }
-const avHTML=r=>`<span class="av" style="background:${r.color}">${r.me?'You'.slice(0,1):esc(r.name[0])}</span>`;
+const memToday=m=>({today:m.habits.reduce((t,h,j)=>t+(memDone(m,j)?h[2]:0),0)+(m.priv&&memDone(m,9)?m.priv*5:0),todayMax:m.habits.reduce((t,h)=>t+h[2],0)+m.priv*5});
+const avHTML=r=>`<span class="av" style="background:${r.color}">${esc((r.me&&SOC.acct?SOC.acct.name:r.name)[0].toUpperCase())}</span>`;
 function ringSVG(v,mx){const p=mx?Math.min(1,v/mx):0,C=2*Math.PI*16;
   return `<svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--miss)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--done)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 20 20)"/></svg>`}
 function renderGroup(){
+  const g=activeGroup();
+  $('gEmpty').hidden=!!g;$('gBody').hidden=!g;
+  if(!g)return;
+  $('gSwitch').innerHTML=SOC.groups.length>1?SOC.groups.map(x=>`<button data-gid="${x.id}" class="${x.id===g.id?'on':''}">${x.leader?'👑 ':''}${esc(x.name)}</button>`).join(''):'';
+  document.querySelectorAll('#gSwitch button').forEach(b=>b.onclick=()=>{SOC.active=b.dataset.gid;saveSoc();renderGroup()});
+  $('gName').textContent=g.name;$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
+  $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;
   const rows=groupRows();
-  $('gSub').textContent=`${rows.length} members · ${gRange==='week'?'resets every Monday':'resets on the 1st'}`;
+  $('gSub').textContent=`${rows.length} member${rows.length>1?'s':''} · ${gRange==='week'?'resets every '+(SOC.weekStart?'Monday':'Sunday'):'resets on the 1st'}`;
   const top=rows.slice(0,3),order=[1,0,2];
   $('podium').innerHTML=order.map(i=>{const r=top[i];if(!r)return'<div></div>';
     return `<button class="pod${i===0?' first':''}" data-id="${r.id}">${avHTML(r)}<span class="pn">${r.me?'You':esc(r.name)}</span><span class="pp num">${r.total} pts</span><span class="step" style="height:${[64,44,32][i]}px">${i+1}</span></button>`}).join('');
@@ -705,25 +856,29 @@ function renderGroup(){
 }
 document.querySelectorAll('#gRange button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#gRange button').forEach(x=>x.classList.remove('on'));b.classList.add('on');gRange=b.dataset.g;renderGroup()});
-$('inviteBtn').onclick=()=>{try{navigator.clipboard&&navigator.clipboard.writeText('https://example.com/join/geng-istiqamah')}catch(e){}toast('Invite link copied')};
+$('inviteBtn').onclick=()=>{const g=activeGroup();copy(g.code);toast(`Invite code ${g.code} copied`)};
 function openMember(id){
   if(id==='me'){document.querySelector('nav button[data-s=today]').click();return}
-  const m=MEMBERS.find(x=>x.id===id),rows=groupRows(),r=rows.find(x=>x.id===id);
+  const m=MEMBERS.find(x=>x.id===id),rows=groupRows(),r=rows.find(x=>x.id===id)||{...m,...memToday(m)};
   $('mAv').style.background=m.color;$('mAv').textContent=m.name[0];
   $('mName').textContent=m.name;
   $('mMeta').textContent=`${m.habits.length+m.priv} habits · ${m.habits.length} shared`;
   $('mToday').textContent=`${r.today}/${r.todayMax}`;
   $('mWeek').textContent=groupRowsWeek(id);
-  $('mRank').textContent='#'+(rows.indexOf(r)+1);
+  $('mRank').textContent=rows.includes(r)?'#'+(rows.indexOf(r)+1):'–';
   $('mHabits').innerHTML=m.habits.map(([e,n,p],j)=>{const done=memDone(m,j),st=Math.floor(prnd(j*7+id.length*3+(+id.slice(1)))*20);
     return `<div class="habit${done?' done':''}"><div class="emoji">${e}</div><div class="info"><div class="name">${esc(n)}</div><div class="meta">${st?'🔥 '+st+' day streak':'No streak yet'}</div></div><span class="pts">${done?'+':''}${p} pts</span><div class="check">✓</div></div>`}).join('');
   $('mPrivate').textContent=m.priv?`🔒 ${m.priv} private habit${m.priv>1?'s':''}: counts towards the score, name hidden.`:'';
   const cb=$('cheerBtn');cb.disabled=cheered.has(id);cb.textContent=cheered.has(id)?'👏 Cheer sent':'👏 Send a cheer';cb.style.opacity=cheered.has(id)?.5:1;
   cb.onclick=()=>{cheered.add(id);cb.disabled=true;cb.textContent='👏 Cheer sent';cb.style.opacity=.5;toast(`You cheered ${m.name}!`)};
+  renderMemberActions(m);
   $('mSheet').scrollTop=0;$('mSheet').classList.add('open');$('mShade').classList.add('open');
 }
-function groupRowsWeek(id){const g=gRange;gRange='week';const r=groupRows().find(x=>x.id===id).total;gRange=g;return r}
-function closeMember(){$('mSheet').classList.remove('open');$('mShade').classList.remove('open')}
+function groupRowsWeek(id){const g=gRange;gRange='week';const m=MEMBERS.find(x=>x.id===id),r=windowDays().reduce((a,d)=>a+memScore(m,d),0);gRange=g;return r}
+function closeMember(){
+  $('mSheet').classList.remove('open');$('mShade').classList.remove('open');
+  const g=$('mGraph');if(g){g.classList.remove('show');setTimeout(()=>{if(!g.classList.contains('show')){g.remove();$('mSheet').style.maxHeight='';$('mSheet').style.height=''}},250)}
+}
 $('mClose').onclick=closeMember;$('mShade').onclick=closeMember;
 
 /* share toggle in the habit form */
@@ -732,18 +887,306 @@ function drawShare(){$('fShare').classList.toggle('on',fShared);$('fShare').setA
 $('fShare').onclick=()=>{fShared=!fShared;drawShare()};
 
 /* rename group */
-function getGName(){try{return localStorage.getItem('habit-proto-gname')||'Geng Istiqamah'}catch(e){return 'Geng Istiqamah'}}
-function openRename(){$('rInput').value=getGName();$('rErr').textContent='';$('rDialog').classList.add('open');$('rShade').classList.add('open');setTimeout(()=>{$('rInput').focus();$('rInput').select()},150)}
+function openRename(){const g=activeGroup();if(!g||!g.leader)return;$('rInput').value=g.name;$('rErr').textContent='';$('rDialog').classList.add('open');$('rShade').classList.add('open');setTimeout(()=>{$('rInput').focus();$('rInput').select()},150)}
 function closeRename(){$('rDialog').classList.remove('open');$('rShade').classList.remove('open');$('rInput').blur()}
 function saveRename(){const v=$('rInput').value.trim();if(!v){$('rErr').textContent='Name can\'t be empty.';return}
-  try{localStorage.setItem('habit-proto-gname',v)}catch(e){}$('gName').textContent=v;closeRename();toast('Group renamed')}
+  activeGroup().name=v;saveSoc();renderAll();closeRename();toast('Group renamed')}
 $('gNameBtn').onclick=openRename;$('rNo').onclick=closeRename;$('rShade').onclick=closeRename;$('rYes').onclick=saveRename;
 $('rInput').onkeydown=e=>{if(e.key==='Enter')saveRename();if(e.key==='Escape')closeRename()};
-$('gName').textContent=getGName();
 $('rInput').oninput=()=>{$('rErr').textContent=''};
 
-function renderAll(){renderToday();renderHistory();renderData();renderGroup();renderHabits()}
-renderAll();
+function renderAll(){renderToday();renderHistory();renderData();renderFriends();renderGroup();renderHabits();renderProfile()}
+/* ================= ACCOUNT, FRIENDS, GROUPS (prototype: stored on this device) ================= */
+const COLORS=['#e8623a','#7c5cd6','#2f7fd1','#d1477a','#c98a12','#2f9e6b','#5b6b7a'];
+function loadSoc(){try{const r=localStorage.getItem('habit-proto-social-v1');if(r)return JSON.parse(r)}catch(e){}
+  return {acct:null,signedIn:false,groups:[],active:null,friends:[],requests:['m4'],theme:'auto',weekStart:1}}
+let SOC=loadSoc();
+function saveSoc(){try{localStorage.setItem('habit-proto-social-v1',JSON.stringify(SOC))}catch(e){}}
+const activeGroup=()=>SOC.groups.find(g=>g.id===SOC.active)||SOC.groups[0]||null;
+const memberById=id=>MEMBERS.find(m=>m.id===id);
+function copy(t){try{navigator.clipboard&&navigator.clipboard.writeText(t)}catch(e){}}
+
+/* PIN: only a salted SHA-256 hash is kept, never the digits */
+async function hashPin(pin,salt){const data=new TextEncoder().encode(salt+':'+pin);
+  if(crypto.subtle){const b=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  let h=5381;for(const b of data)h=((h<<5)+h+b)|0;return 'fallback-'+(h>>>0).toString(16)}
+const newSalt=()=>Math.random().toString(36).slice(2,10);
+function pinProblem(pin,again){
+  if(!/^\d{4}$/.test(pin))return 'PIN must be exactly 4 digits.';
+  if(/^(\d)\1{3}$/.test(pin)||'0123456789'.includes(pin)||'9876543210'.includes(pin))return 'Too easy to guess. Try another.';
+  if(again!==undefined&&pin!==again)return "PINs don't match.";
+  return '';
+}
+function nameProblem(n){
+  if(n.length<2)return 'Name needs at least 2 letters.';
+  const inMyGroups=new Set(SOC.groups.flatMap(g=>g.members));
+  if(MEMBERS.some(m=>inMyGroups.has(m.id)&&m.name.toLowerCase()===n.toLowerCase()))return 'Someone in your group already has this name.';
+  return '';
+}
+const colorsHTML=sel=>`<div class="colors">${COLORS.map(c=>`<button type="button" data-c="${c}" class="${c===sel?'sel':''}" style="background:${c}" aria-label="Colour"></button>`).join('')}</div>`;
+function bindColors(root,cb){root.querySelectorAll('.colors button').forEach(b=>b.onclick=()=>{root.querySelectorAll('.colors button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');cb(b.dataset.c)})}
+function fieldErr(id,msg){const e=$(id);if(e)e.textContent=msg;return !msg}
+
+/* ---------- sign up / sign in (full-screen) ---------- */
+let onbColor=COLORS[0];
+function showOnb(step){
+  const o=$('onb');o.classList.add('on');
+  if(step==='welcome'){
+    o.innerHTML=`<div class="grow"></div><div class="logo">✓</div><h1 style="font-size:30px">Habits</h1>
+      <p class="sub" style="font-size:16px">Track habits, earn points, and keep each other going.</p><div class="grow"></div>
+      <button class="save" id="oNew">Create account</button><button class="del" id="oHave" style="color:var(--ink)">I already have an account</button>`;
+    $('oNew').onclick=()=>showOnb('create');$('oHave').onclick=()=>showOnb('signin');
+  }
+  if(step==='create'){
+    onbColor=COLORS[Math.floor(Math.random()*COLORS.length)];
+    o.innerHTML=`<button class="back" id="oBack">‹ Back</button><div class="stepdots"><i class="on"></i><i></i></div>
+      <h1>Create your account</h1><p class="sub">You do this once. Then join groups and add friends.</p>
+      <label for="oName">Your name</label><input type="text" id="oName" maxlength="20" autocomplete="off" placeholder="e.g. Faiz"><div class="errmsg" id="oNameErr"></div>
+      <label>Your colour</label>${colorsHTML(onbColor)}
+      <label for="oPin">Create a 4-digit PIN</label><input type="password" class="pin" id="oPin" inputmode="numeric" maxlength="4" autocomplete="new-password">
+      <label for="oPin2">Type the PIN again</label><input type="password" class="pin" id="oPin2" inputmode="numeric" maxlength="4" autocomplete="new-password"><div class="errmsg" id="oPinErr"></div>
+      <p class="formnote">Don't use your bank or phone PIN. Only a scrambled version is saved, so nobody can read it.</p>
+      <div class="grow"></div><button class="save" id="oGo">Next</button>`;
+    bindColors(o,c=>onbColor=c);$('oBack').onclick=()=>showOnb('welcome');
+    $('oGo').onclick=async()=>{
+      const n=$('oName').value.trim(),a=fieldErr('oNameErr',n.length<2?'Name needs at least 2 letters.':''),b=fieldErr('oPinErr',pinProblem($('oPin').value,$('oPin2').value));
+      if(!a||!b)return;
+      const salt=newSalt();
+      SOC.acct={name:n,color:onbColor,salt,pinHash:await hashPin($('oPin').value,salt),joined:TK,code:n.toUpperCase().replace(/[^A-Z]/g,'').slice(0,6)+'-'+(1000+Math.floor(Math.random()*9000))};
+      SOC.signedIn=true;saveSoc();showOnb('groups');
+    };
+  }
+  if(step==='signin'){
+    o.innerHTML=`<button class="back" id="oBack">‹ Back</button><h1>Welcome back</h1><p class="sub">Sign in with your name and PIN.</p>
+      <label for="oName">Your name</label><input type="text" id="oName" maxlength="20" autocomplete="off">
+      <label for="oPin">PIN</label><input type="password" class="pin" id="oPin" inputmode="numeric" maxlength="4"><div class="errmsg" id="oErr"></div>
+      <div class="grow"></div><button class="save" id="oGo">Sign in</button>`;
+    $('oBack').onclick=()=>showOnb('welcome');
+    const go=async()=>{const a=SOC.acct,n=$('oName').value.trim();
+      if(!a||a.name.toLowerCase()!==n.toLowerCase())return fieldErr('oErr','No account with that name on this phone.');
+      if(await hashPin($('oPin').value,a.salt)!==a.pinHash)return fieldErr('oErr','Wrong PIN. Try again.');
+      SOC.signedIn=true;saveSoc();$('onb').classList.remove('on');renderAll();toast(`Welcome back, ${a.name}`)};
+    $('oGo').onclick=go;$('oPin').onkeydown=e=>{if(e.key==='Enter')go()};
+  }
+  if(step==='groups'){
+    o.innerHTML=`<div class="stepdots"><i class="on"></i><i class="on"></i></div><h1>Hi, ${esc(SOC.acct.name)} 👋</h1>
+      <p class="sub">Habits are more fun together. You can always do this later in Profile.</p>
+      <button class="choice" id="oCreate"><i>👑</i><div><b>Create a group</b><span>You'll be the team leader and get an invite code.</span></div></button>
+      <button class="choice" id="oJoin"><i>🔑</i><div><b>Join with an invite code</b><span>Someone gave you a code like GENG-SUBUH.</span></div></button>
+      <div class="grow"></div><button class="del" id="oSkip" style="color:var(--ink)">Skip for now</button>`;
+    const finish=()=>{$('onb').classList.remove('on');renderAll()};
+    $('oCreate').onclick=()=>{finish();openCreateGroup()};$('oJoin').onclick=()=>{finish();openJoinGroup()};$('oSkip').onclick=finish;
+  }
+}
+
+/* ---------- generic bottom sheet for profile forms ---------- */
+function openP(title,body,onOpen){
+  $('pBody').innerHTML=`<div class="sheethead"><h2>${title}</h2><button class="x" id="pClose">Cancel</button></div>${body}`;
+  $('pClose').onclick=closeP;$('pSheet').scrollTop=0;$('pSheet').classList.add('open');$('pShade').classList.add('open');onOpen&&onOpen($('pBody'));
+}
+function closeP(){$('pSheet').classList.remove('open');$('pShade').classList.remove('open')}
+$('pShade').onclick=closeP;
+
+function openEditAccount(){
+  let c=SOC.acct.color;
+  openP('Edit name & colour',`<label for="aName">Name</label><input type="text" id="aName" maxlength="20" value="${esc(SOC.acct.name)}"><div class="errmsg" id="aErr"></div>
+    <label>Colour</label>${colorsHTML(c)}<p class="formnote">Everyone in your groups and friends list sees the new name straight away.</p><button class="save" id="aSave">Save</button>`,
+    r=>{bindColors(r,x=>c=x);$('aSave').onclick=()=>{const n=$('aName').value.trim();if(!fieldErr('aErr',nameProblem(n)))return;
+      Object.assign(SOC.acct,{name:n,color:c});saveSoc();closeP();renderAll();toast('Profile updated')}});
+}
+function openChangePin(){
+  openP('Change PIN',`<label for="cOld">Current PIN</label><input type="password" class="pin" id="cOld" inputmode="numeric" maxlength="4">
+    <label for="cNew">New PIN</label><input type="password" class="pin" id="cNew" inputmode="numeric" maxlength="4">
+    <label for="cNew2">New PIN again</label><input type="password" class="pin" id="cNew2" inputmode="numeric" maxlength="4"><div class="errmsg" id="cErr"></div>
+    <button class="save" id="cSave">Change PIN</button>`,
+    ()=>{$('cSave').onclick=async()=>{const a=SOC.acct;
+      if(await hashPin($('cOld').value,a.salt)!==a.pinHash)return fieldErr('cErr','Current PIN is wrong.');
+      if(!fieldErr('cErr',pinProblem($('cNew').value,$('cNew2').value)))return;
+      a.salt=newSalt();a.pinHash=await hashPin($('cNew').value,a.salt);saveSoc();closeP();toast('PIN changed')}});
+}
+function sendFriendRequest(id){
+  const m=memberById(id);if(SOC.friends.includes(id))return;
+  toast(`Friend request sent to ${m.name}`);
+  setTimeout(()=>{if(!SOC.friends.includes(id)){SOC.friends.push(id);SOC.requests=SOC.requests.filter(x=>x!==id);saveSoc();renderAll();toast(`${m.name} accepted 🎉`)}},1500); // demo: auto-accept
+}
+function openAddFriend(){
+  openP('Add a friend',`<p class="sub">Ask your friend for their code. It's on their Profile page.</p>
+    <label for="fCode">Friend code</label><input type="text" id="fCode" maxlength="12" placeholder="e.g. AINA-1001" style="text-transform:uppercase"><div class="errmsg" id="fErr"></div>
+    <p class="formnote">Your code: <b>${esc(SOC.acct.code)}</b>. Give it to friends so they can add you.</p><button class="save" id="fSend">Send request</button>`,
+    ()=>{const go=()=>{const c=$('fCode').value.trim().toUpperCase(),id=FRIEND_CODES[c];
+      if(c===SOC.acct.code)return fieldErr('fErr',"That's your own code.");
+      if(!id)return fieldErr('fErr','No one has that code. Check the spelling.');
+      if(SOC.friends.includes(id))return fieldErr('fErr',`${memberById(id).name} is already your friend.`);
+      closeP();sendFriendRequest(id)};
+      $('fSend').onclick=go;$('fCode').onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+function openCreateGroup(){
+  openP('Create a group',`<label for="gnIn">Group name</label><input type="text" id="gnIn" maxlength="30" placeholder="e.g. Geng Subuh"><div class="errmsg" id="gnErr"></div>
+    <p class="formnote">You'll be the 👑 team leader: only you can rename the group, reset members' PINs and remove members.</p><button class="save" id="gnGo">Create group</button>`,
+    ()=>{$('gnGo').onclick=()=>{const n=$('gnIn').value.trim();if(!fieldErr('gnErr',n?'':'Give the group a name.'))return;
+      const code=n.toUpperCase().replace(/[^A-Z]/g,'').slice(0,8)+'-'+(100+Math.floor(Math.random()*900));
+      const g={id:'g'+Date.now(),name:n,code,leader:true,members:['m1','m2','m3','m4']}; // demo: sample members join straight away
+      SOC.groups.push(g);SOC.active=g.id;saveSoc();closeP();renderAll();goTab('group');toast(`Created! Invite code ${code} (demo: 4 sample members joined)`)}});
+}
+function openJoinGroup(){
+  openP('Join a group',`<label for="jcIn">Invite code</label><input type="text" id="jcIn" maxlength="16" placeholder="e.g. GENG-SUBUH" style="text-transform:uppercase"><div class="errmsg" id="jcErr"></div>
+    <button class="save" id="jcGo">Join</button>`,
+    ()=>{const go=()=>{const c=$('jcIn').value.trim().toUpperCase(),d=GROUP_DIR[c];
+      if(!d)return fieldErr('jcErr','No group with that code. Check with your team leader.');
+      if(SOC.groups.some(g=>g.code===c))return fieldErr('jcErr',"You're already in this group.");
+      const g={id:'g'+Date.now(),name:d.name,code:c,leader:false,members:[...d.members]};
+      SOC.groups.push(g);SOC.active=g.id;saveSoc();closeP();renderAll();goTab('group');toast(`You joined ${d.name}`)};
+      $('jcGo').onclick=go;$('jcIn').onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+function openManageMembers(){
+  const g=activeGroup();
+  const list=()=>g.members.map(id=>{const m=memberById(id);return `<div class="prow static">${avHTML(m)}<span class="info">${esc(m.name)}</span>
+    <div class="reqbtns"><button class="no" data-reset="${id}">Reset PIN</button><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
+  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
+    const bind=()=>{r.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>toast(`${memberById(b.dataset.reset).name}'s PIN reset. They set a new one next time they open the app.`));
+      r.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const m=memberById(b.dataset.remove);
+        confirmBox(`Remove ${m.name}?`,`They leave ${g.name}. Their own habits and data stay with them.`,'Remove',()=>{g.members=g.members.filter(x=>x!==m.id);saveSoc();$('mmList').innerHTML=list();bind();renderAll();toast(`${m.name} removed`)})})};
+    bind()});
+}
+function renderMemberActions(m){
+  const g=activeGroup(),box=$('mActions');box.innerHTML='';
+  if(!SOC.friends.includes(m.id)){const b=document.createElement('button');b.className='del';b.style.color='var(--ink)';b.textContent='＋ Add friend';
+    b.onclick=()=>{closeMember();sendFriendRequest(m.id)};box.appendChild(b)}
+  else{const b=document.createElement('button');b.className='del';b.textContent='Remove friend';
+    b.onclick=()=>confirmBox(`Remove ${m.name} as a friend?`,'You stop seeing each other in Friends. Groups are not affected.','Remove',()=>{SOC.friends=SOC.friends.filter(x=>x!==m.id);saveSoc();closeMember();renderAll();toast('Friend removed')});box.appendChild(b)}
+}
+function goTab(name){document.querySelector(`nav button[data-s=${name}]`).click()}
+
+/* ---------- stats & achievements ---------- */
+function myStats(){
+  let total=0;Object.values(S.log).forEach(e=>Object.entries(e).forEach(([id,p])=>{if(H(id))total+=p}));
+  const bestStreak=S.habits.reduce((a,h)=>Math.max(a,best(h)),0);
+  let perfect=0,run=0,bestRun=0;
+  const first=S.habits.reduce((a,h)=>h.created<a?h.created:a,TK);
+  for(let d=fromKey(first);d<=TODAY;d=addDays(d,1)){
+    const ok=maxOf(d)>0&&S.habits.filter(h=>sched(h,d)).every(h=>isDone(h,d));
+    if(ok){perfect++;run++;bestRun=Math.max(bestRun,run)}else if(key(d)!==TK)run=0;
+  }
+  return {total,bestStreak,perfect,bestRun};
+}
+function renderProfile(){
+  if(!SOC.acct)return;
+  const a=SOC.acct;
+  $('pAv').style.background=a.color;$('pAv').textContent=a.name[0].toUpperCase();
+  $('pName').textContent=a.name;
+  const lead=SOC.groups.filter(g=>g.leader).map(g=>g.name);
+  $('pMeta').textContent=(lead.length?`👑 Team leader · ${lead.join(', ')} · `:'')+`Joined ${fmt(fromKey(a.joined),{day:'numeric',month:'short',year:'numeric'})}`;
+  $('pCode').innerHTML=`Your friend code: <b>${esc(a.code)}</b> · tap to copy`;
+  const st=myStats();
+  $('stTot').textContent=st.total.toLocaleString();$('stBest').textContent=st.bestStreak+'d';$('stPerf').textContent=st.perfect;
+  const ACH=[['🔥','7-day streak',st.bestStreak,7],['🏆','30-day streak',st.bestStreak,30],['🎉','Perfect day',st.perfect,1],
+             ['🌟','Perfect week',st.bestRun,7],['🎯','100 points',st.total,100],['💯','1,000 points',st.total,1000]];
+  $('ach').innerHTML=ACH.map(([e,n,v,goal])=>`<div class="${v>=goal?'':'lock'}"><b>${e}</b>${n}<small>${v>=goal?'Unlocked':Math.min(v,goal).toLocaleString()+' / '+goal.toLocaleString()}</small></div>`).join('');
+
+  // groups
+  $('grLabel').textContent=`Groups (${SOC.groups.length})`;
+  const gl=$('grList');gl.innerHTML='';
+  SOC.groups.forEach(g=>{const b=document.createElement('button');b.className='prow';
+    b.innerHTML=`<span style="font-size:22px">${g.leader?'👑':'👥'}</span><span class="info"><b>${esc(g.name)}</b><br><span class="meta">${g.members.length+1} members · code ${esc(g.code)}</span></span>${g.id===activeGroup().id?'<span class="tag">Showing</span>':''}<span class="chev">›</span>`;
+    b.onclick=()=>{SOC.active=g.id;saveSoc();renderAll();goTab('group')};gl.appendChild(b)});
+  const j=document.createElement('button');j.className='prow';j.innerHTML='<span style="font-size:22px">🔑</span><span class="info">Join with invite code</span><span class="chev">›</span>';
+  j.onclick=openJoinGroup;gl.appendChild(j);
+
+  // settings
+  document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('on',b.dataset.v===SOC.theme));
+  document.querySelectorAll('#setWeek button').forEach(b=>b.classList.toggle('on',+b.dataset.v===SOC.weekStart));
+}
+/* ---------- FRIENDS TAB ---------- */
+let frRange=7;
+// daily scores for one person, oldest first (today = live value)
+function seriesFor(id){
+  const out=[];
+  for(let i=frRange-1;i>=0;i--){const d=addDays(TODAY,-i);
+    if(id==='me')out.push({d,v:scoreOf(d),mx:maxOf(d)});
+    else{const m=memberById(id),t=memToday(m);out.push({d,v:i===0?t.today:memScore(m,d),mx:t.todayMax})}}
+  return out;
+}
+function miniChart(data,yMax){
+  const W=320,H=86,T=6,B=4,n=data.length,x=i=>(n===1?W/2:i*W/(n-1)),y=v=>T+(H-T-B)*(1-v/yMax);
+  const pts=data.map((p,i)=>`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' L');
+  const avg=data.reduce((a,p)=>a+p.v,0)/n;
+  let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  g+=`<line x1="0" x2="${W}" y1="${y(yMax)}" y2="${y(yMax)}" stroke="var(--grid)" stroke-dasharray="2 4"/>`;
+  g+=`<line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--muted)" stroke-dasharray="3 3" opacity=".7"/>`;
+  g+=`<path d="M${pts} L${x(n-1)},${y(0)} L${x(0)},${y(0)}Z" fill="var(--accent)" opacity=".1"/>`;
+  g+=`<path d="M${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  if(n<=7)data.forEach((p,i)=>{g+=`<circle cx="${x(i)}" cy="${y(p.v)}" r="3" fill="var(--accent)"/>`});
+  g+=`<circle cx="${x(n-1)}" cy="${y(data[n-1].v)}" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`;
+  return `<svg class="fchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
+}
+function renderFriends(){
+  if(!SOC.acct)return;
+  $('frSub').textContent=SOC.friends.length?`${SOC.friends.length} friend${SOC.friends.length>1?'s':''} · tap a graph for their habits`:'Add friends with their friend code';
+  // requests
+  const rq=$('frReq');rq.innerHTML='';
+  SOC.requests.forEach(id=>{const m=memberById(id),d=document.createElement('div');d.className='prow static';
+    d.innerHTML=`${avHTML(m)}<span class="info"><b>${esc(m.name)}</b><br><span class="meta">wants to be friends</span></span><div class="reqbtns"><button class="yes">Accept</button><button class="no" aria-label="Decline">✕</button></div>`;
+    d.querySelector('.yes').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);SOC.friends.push(id);saveSoc();renderAll();toast(`You and ${m.name} are now friends`)};
+    d.querySelector('.no').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);saveSoc();renderAll();toast('Request declined')};
+    rq.appendChild(d)});
+  const box=$('frCharts');
+  if(!SOC.friends.length){box.innerHTML='<div class="empty"><div style="font-size:40px">🤝</div><b>No friends yet</b><br>Tap ＋ Add and type a friend code, like AINA-1001.</div>';$('frScale').textContent='';return}
+  // everyone shares one y-scale so the graphs compare fairly
+  const people=['me',...SOC.friends];
+  const series=Object.fromEntries(people.map(id=>[id,seriesFor(id)]));
+  const top=Math.max(20,...Object.values(series).flat().map(p=>p.v));
+  const yMax=Math.ceil(top/10)*10;
+  $('frScale').textContent=`Same scale for everyone: 0 to ${yMax} pts. Dashed line = their average.`;
+  const first=series.me[0].d,last=series.me[series.me.length-1].d;
+  const dl=d=>frRange===7?fmt(d,{weekday:'short'}):fmt(d);
+  box.innerHTML='';
+  people.forEach(id=>{
+    const data=series[id],m=id==='me'?{name:SOC.acct.name,color:SOC.acct.color,me:true}:memberById(id);
+    const avg=Math.round(data.reduce((a,p)=>a+p.v,0)/data.length),t=data[data.length-1];
+    const b=document.createElement('button');b.className='fcard'+(id==='me'?' me':'');b.dataset.id=id;
+    b.innerHTML=`<div class="fhead">${avHTML(id==='me'?{...m,me:true,name:'You'}:m)}<div class="info"><b>${id==='me'?'You':esc(m.name)}</b><span>avg ${avg} pts/day</span></div>
+      <div class="today">today<b class="num">${t.mx&&t.v>=t.mx?'🎉 ':''}${t.v} / ${t.mx}</b></div></div>
+      ${miniChart(data,yMax)}<div class="faxis"><span>${dl(first)}</span><span>${dl(last)}</span></div>`;
+    b.onclick=()=>id==='me'?goTab('data'):openFriendDetail(id,b);
+    box.appendChild(b);
+  });
+}
+// Tap a friend's graph: the graph slides to the top, their habits open underneath
+function openFriendDetail(id,card){
+  const phone=$('phone');
+  let g=$('mGraph');if(g)g.remove();
+  g=document.createElement('div');g.id='mGraph';g.className='mgraph';
+  g.innerHTML=card.outerHTML;g.firstElementChild.removeAttribute('data-id');
+  g.onclick=closeMember;g.setAttribute('aria-label','Close details');
+  phone.appendChild(g);
+  // start where the card is, then glide to the top
+  const pr=phone.getBoundingClientRect(),from=card.getBoundingClientRect().top-pr.top;
+  g.style.transition='none';g.style.transform=`translateY(${from-g.offsetTop}px)`;
+  void g.offsetWidth;
+  g.style.transition='';g.style.transform='';g.classList.add('show');
+  openMember(id);
+  // the details sheet fills the space under the graph
+  const sh=$('mSheet'),space=phone.clientHeight-(g.offsetTop+g.offsetHeight)-8;
+  sh.style.maxHeight='none';sh.style.height=space+'px';
+}
+document.querySelectorAll('#frRange button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#frRange button').forEach(x=>x.classList.remove('on'));b.classList.add('on');frRange=+b.dataset.r;renderFriends()});
+
+function applyTheme(){if(SOC.theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=SOC.theme}
+document.querySelectorAll('#setTheme button').forEach(b=>b.onclick=()=>{SOC.theme=b.dataset.v;saveSoc();applyTheme();renderProfile()});
+document.querySelectorAll('#setWeek button').forEach(b=>b.onclick=()=>{SOC.weekStart=+b.dataset.v;saveSoc();renderAll();toast(`Weeks now start on ${SOC.weekStart?'Monday':'Sunday'}`)});
+$('pEdit').onclick=openEditAccount;$('accEdit').onclick=openEditAccount;$('accPin').onclick=openChangePin;
+$('pCode').onclick=()=>{copy(SOC.acct.code);toast('Friend code copied')};
+$('frAdd').onclick=openAddFriend;$('grCreate').onclick=openCreateGroup;
+$('gEmptyCreate').onclick=openCreateGroup;$('gEmptyJoin').onclick=openJoinGroup;$('gMembers').onclick=openManageMembers;
+$('gLeave').onclick=()=>{const g=activeGroup();confirmBox(`Leave ${g.name}?`,'You can rejoin later with the invite code.','Leave',()=>{SOC.groups=SOC.groups.filter(x=>x!==g);SOC.active=SOC.groups[0]?.id||null;saveSoc();renderAll();toast(`You left ${g.name}`)})};
+$('backupBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),habits:S.habits,log:S.log,profile:{name:SOC.acct.name,joined:SOC.acct.joined}},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`habits-backup-${TK}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup file saved')};
+$('signOut').onclick=()=>confirmBox('Sign out on this phone?','Your data stays. Sign in again with your name and PIN.','Sign out',()=>{SOC.signedIn=false;saveSoc();goTab('today');showOnb('signin')});
+
+applyTheme();
+if(SOC.acct&&SOC.signedIn)renderAll();else{renderAll();showOnb(SOC.acct?'signin':'welcome')}
 </script>
 </body>
 </html>

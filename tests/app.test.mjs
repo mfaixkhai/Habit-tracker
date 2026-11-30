@@ -17,9 +17,17 @@ beforeEach(async () => {
   errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(social => { localStorage.clear(); localStorage.setItem('habit-proto-social-v1', JSON.stringify(social)); }, SIGNED_IN);
   await page.reload();
 });
+
+// A signed-in account that leads one group and has two friends, so every tab has something to show.
+const SIGNED_IN = {
+  acct: { name: 'Faiq', color: '#e8623a', salt: 's', pinHash: 'h', joined: '2026-11-30', code: 'FAIQ-1234' },
+  signedIn: true,
+  groups: [{ id: 'g1', name: 'Geng Subuh', code: 'GENGSUBU-111', leader: true, members: ['m1', 'm2', 'm3', 'm4'] }],
+  active: 'g1', friends: ['m1', 'm2'], requests: ['m4'], theme: 'auto', weekStart: 1,
+};
 
 const num = async sel => Number(await page.textContent(sel));
 const tab = name => page.click(`nav button[data-s=${name}]`);
@@ -63,7 +71,7 @@ test('Today and History share the same check-ins', async () => {
 });
 
 test('Habits: cannot save without a name or days', async () => {
-  await tab('habits');
+  await tab('profile');
   await page.click('#newBtn');
   await page.click('#fSave');
   assert.match(await page.textContent('#nameErr'), /name/i);
@@ -71,7 +79,7 @@ test('Habits: cannot save without a name or days', async () => {
 });
 
 test('Habits: add, edit points, and delete a habit', async () => {
-  await tab('habits');
+  await tab('profile');
   const count = () => page.locator('#existing .habit').count();
   const start = await count();
 
@@ -93,7 +101,7 @@ test('Habits: add, edit points, and delete a habit', async () => {
 });
 
 test('Habits: private habit is marked as private', async () => {
-  await tab('habits');
+  await tab('profile');
   await page.locator('#existing .habit').first().click();
   await page.waitForTimeout(300);
   await page.click('#fShare');

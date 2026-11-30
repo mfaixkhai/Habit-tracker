@@ -2,6 +2,22 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.4.0 — 2026-11-30
+
+Accounts, friends, groups and a Profile tab. Prototype: everything is still saved on the phone only, with sample friends and groups, until Google Sheets is connected.
+
+### Added
+- **Sign-up and sign-in**: name, colour and a 4-digit PIN, asked once per phone. Easy PINs (1111, 1234) are refused; no limit on wrong tries. Only a salted SHA-256 hash of the PIN is stored.
+- **👤 Profile tab** (replaces ✏️ Habits): avatar and name, friend code, total points, best streak, perfect days, 6 achievements, My habits, edit name & colour, change PIN, theme (Auto/Light/Dark), week start (Mon/Sun), backup to a file, sign out.
+- **🤝 Friends tab**: friend requests, add by friend code, and one daily-score graph per friend (7 or 30 days) on one shared scale with a dashed average. Tapping a graph moves it to the top with that friend's habits filling the space below.
+- **Groups**: create (you become 👑 team leader) or join with an invite code; be in several groups and switch between them. Leaders can rename the group, reset PINs and remove members; members can leave.
+- Demo codes: groups `GENG-SUBUH`, `FAMILY-FIT`; friends `AINA-1001`, `HAFIZ-1002`, `SITI-1003`, `MAK-1005`.
+- 7 tests (`tests/social.test.mjs`); 23 tests in total.
+
+### Changed
+- Bottom bar has 6 tabs: Today · History · Data · Friends · Group · Profile.
+- The Group tab shows the chosen group instead of one fixed sample group.
+
 ## 0.3.1 — 2026-11-30
 
 ### Fixed
