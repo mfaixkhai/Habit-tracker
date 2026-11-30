@@ -219,3 +219,15 @@ test('Live: right after signing up, the app picks up changes from the Sheet with
   await until(async () => (await aina.locator('#frReq .yes').count()) === 1);
   await aina.close2(); await hafiz.close2();
 });
+
+test('Live: goals are saved in the Sheet and come back after reopening', async () => {
+  const b = makeBackend();
+  const p = await phone(b);
+  await signUp(p, 'Faiq');
+  await tab(p, 'profile'); await p.click('#newBtn'); await p.waitForTimeout(300);
+  await p.fill('#fName', 'Kettlebell'); await p.fill('#fGoal', 'Size S'); await p.click('#fSave');
+  await until(() => rows(b, 'Habits').length === 1 && rows(b, 'Habits')[0][8] === 'Size S');
+  await p.reload(); await tab(p, 'today');
+  await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join() === '🎯 Size S');
+  await p.close2();
+});

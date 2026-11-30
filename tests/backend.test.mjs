@@ -140,3 +140,11 @@ test('streaks skip days a habit is not scheduled', () => {
     ...['2026-11-30', '2026-11-28', '2026-11-25'].map(date => ({ op: 'tick', date, habitId: 'g1', points: 10 }))] });
   assert.equal(api({ action: 'state', token: a.token, today: TODAY }).people[b.me.id].habits[0].streak, 3);
 });
+
+test('habits keep their goal; no goal means "Personal"', () => {
+  const { token } = signup('Faiq');
+  api({ action: 'sync', token, ops: [habit('h1', { goal: 'Size S' }), habit('h2')] });
+  const st = api({ action: 'state', token, today: TODAY });
+  assert.deepEqual(st.habits.map(h => [h.id, h.goal]), [['h1', 'Size S'], ['h2', 'Personal']]);
+  assert.equal(sheets.Habits.rows[0][8], 'goal', 'setup adds the goal column');
+});

@@ -2,6 +2,20 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.7.0 — 2026-11-30
+
+Goals: each habit belongs to a goal, and Today groups habits by goal.
+
+### Added
+- **Goal** field in the habit form: tap an existing goal (chips) or type a new one, e.g. "Size S" or "Subuh". Habits without a goal are in **Personal**.
+- **Today** groups scheduled habits under a heading per goal, with that goal's score and progress bar (e.g. "🎯 Size S 30 / 50"). If every habit is in Personal, there are no headings, the same as before.
+- Profile → My habits shows each habit's goal.
+- `backend/Code.gs`: new `goal` column at the end of the Habits tab; habits without one count as Personal.
+- 3 tests (49 in total).
+
+### To do once in Google Sheets
+Paste the new `Code.gs` into Apps Script, run `setup` (adds the goal column; existing data is kept), then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. Until then, goals still work but are kept on each phone only.
+
 ## 0.6.0 — 2026-11-30
 
 The app now saves to your Google Sheet. Friends, groups and leaderboards are real, and every phone sees the same data.
