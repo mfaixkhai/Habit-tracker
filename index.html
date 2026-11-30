@@ -374,7 +374,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <div id="gBody">
     <div class="gswitch" id="gSwitch"></div>
     <div class="toprow"><div><h1><button class="gname" id="gNameBtn" aria-label="Edit group name"><span id="gName"></span> <span class="pen" id="gPen">✎</span></button></h1><p class="sub" id="gSub"></p></div><button class="pill" id="inviteBtn">Invite</button></div>
-    <button class="prow" id="gMembers" style="margin-top:10px"><span class="info">👑 Members &amp; PIN resets</span><span class="chev">›</span></button>
+    <button class="prow" id="gMembers" style="margin-top:10px"><span class="info">👑 Manage members</span><span class="chev">›</span></button>
     <div class="seg" id="gRange"><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div>
     <div class="podium" id="podium"></div>
     <div class="hcard" id="board"></div>
@@ -422,7 +422,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.4.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.4.1 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -1022,7 +1022,7 @@ function openAddFriend(){
 }
 function openCreateGroup(){
   openP('Create a group',`<label for="gnIn">Group name</label><input type="text" id="gnIn" maxlength="30" placeholder="e.g. Geng Subuh"><div class="errmsg" id="gnErr"></div>
-    <p class="formnote">You'll be the 👑 team leader: only you can rename the group, reset members' PINs and remove members.</p><button class="save" id="gnGo">Create group</button>`,
+    <p class="formnote">You'll be the 👑 team leader: only you can rename the group and remove members. Nobody can see or reset anyone else's PIN.</p><button class="save" id="gnGo">Create group</button>`,
     ()=>{$('gnGo').onclick=()=>{const n=$('gnIn').value.trim();if(!fieldErr('gnErr',n?'':'Give the group a name.'))return;
       const code=n.toUpperCase().replace(/[^A-Z]/g,'').slice(0,8)+'-'+(100+Math.floor(Math.random()*900));
       const g={id:'g'+Date.now(),name:n,code,leader:true,members:['m1','m2','m3','m4']}; // demo: sample members join straight away
@@ -1041,9 +1041,9 @@ function openJoinGroup(){
 function openManageMembers(){
   const g=activeGroup();
   const list=()=>g.members.map(id=>{const m=memberById(id);return `<div class="prow static">${avHTML(m)}<span class="info">${esc(m.name)}</span>
-    <div class="reqbtns"><button class="no" data-reset="${id}">Reset PIN</button><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
-  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
-    const bind=()=>{r.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>toast(`${memberById(b.dataset.reset).name}'s PIN reset. They set a new one next time they open the app.`));
+    <div class="reqbtns"><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
+  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
+    const bind=()=>{
       r.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const m=memberById(b.dataset.remove);
         confirmBox(`Remove ${m.name}?`,`They leave ${g.name}. Their own habits and data stay with them.`,'Remove',()=>{g.members=g.members.filter(x=>x!==m.id);saveSoc();$('mmList').innerHTML=list();bind();renderAll();toast(`${m.name} removed`)})})};
     bind()});
