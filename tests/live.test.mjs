@@ -205,3 +205,17 @@ test('Live: the Sheet decides if a name is taken', async () => {
   assert.equal(await p.textContent('#oPinErr'), '');
   await p.close2();
 });
+
+test('Live: right after signing up, the app picks up changes from the Sheet without reopening', async () => {
+  const b = makeBackend();
+  const aina = await phone(b), hafiz = await phone(b);
+  await signUp(aina, 'Aina'); await signUp(hafiz, 'Hafiz');
+  const ainaCode = b.call({ action: 'state', token: await aina.evaluate(() => SOC.token) }).me.code;
+  await tab(hafiz, 'friends'); await hafiz.click('#frAdd'); await hafiz.waitForTimeout(300);
+  await hafiz.fill('#fCode', ainaCode); await hafiz.click('#fSend');
+  await until(() => rows(b, 'Friends').length === 1);
+  await tab(aina, 'friends');
+  await aina.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));   // like switching back to the app
+  await until(async () => (await aina.locator('#frReq .yes').count()) === 1);
+  await aina.close2(); await hafiz.close2();
+});

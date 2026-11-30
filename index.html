@@ -1502,11 +1502,13 @@ window.liveStart=function(){
   try{OUT=JSON.parse(localStorage.getItem(OUT_KEY))||[]}catch(e){OUT=[]}
   setPeople(SOC.people||{});
   renderAll();showOnline();
-  if(!SOC.token){showOnb(SOC.acct?'signin':'welcome');return}
-  OUT.length?flush():refresh();
+  // keep in step with the Sheet: when back online, when you return to the app, and every minute
+  // (set up before the sign-in check, so it also works right after signing up or in)
   addEventListener('online',()=>{OUT.length?flush():refresh()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
   setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+  if(!SOC.token){showOnb(SOC.acct?'signin':'welcome');return}
+  OUT.length?flush():refresh();
 };
 }
 
