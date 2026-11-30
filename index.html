@@ -381,6 +381,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <p class="section-label">Today</p>
     <div id="gToday"></div>
     <button class="linkbtn" id="gLeave">Leave this group</button>
+    <button class="del" id="gDelete" style="margin-top:18px">Delete this group</button>
     </div>
   </section>
 
@@ -422,7 +423,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.4.1 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.4.2 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -843,7 +844,7 @@ function renderGroup(){
   $('gSwitch').innerHTML=SOC.groups.length>1?SOC.groups.map(x=>`<button data-gid="${x.id}" class="${x.id===g.id?'on':''}">${x.leader?'👑 ':''}${esc(x.name)}</button>`).join(''):'';
   document.querySelectorAll('#gSwitch button').forEach(b=>b.onclick=()=>{SOC.active=b.dataset.gid;saveSoc();renderGroup()});
   $('gName').textContent=g.name;$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
-  $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;
+  $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;$('gDelete').hidden=!g.leader;
   const rows=groupRows();
   $('gSub').textContent=`${rows.length} member${rows.length>1?'s':''} · ${gRange==='week'?'resets every '+(SOC.weekStart?'Monday':'Sunday'):'resets on the 1st'}`;
   const top=rows.slice(0,3),order=[1,0,2];
@@ -1179,6 +1180,9 @@ $('pEdit').onclick=openEditAccount;$('accEdit').onclick=openEditAccount;$('accPi
 $('pCode').onclick=()=>{copy(SOC.acct.code);toast('Friend code copied')};
 $('frAdd').onclick=openAddFriend;$('grCreate').onclick=openCreateGroup;
 $('gEmptyCreate').onclick=openCreateGroup;$('gEmptyJoin').onclick=openJoinGroup;$('gMembers').onclick=openManageMembers;
+$('gDelete').onclick=()=>{const g=activeGroup();if(!g||!g.leader)return;
+  confirmBox(`Delete ${g.name}?`,`The group and its leaderboard are removed for all ${g.members.length+1} members. Everyone keeps their own habits and history. This can't be undone.`,'Delete group',
+    ()=>{SOC.groups=SOC.groups.filter(x=>x!==g);SOC.active=SOC.groups[0]?.id||null;saveSoc();renderAll();toast(`${g.name} deleted`)})};
 $('gLeave').onclick=()=>{const g=activeGroup();confirmBox(`Leave ${g.name}?`,'You can rejoin later with the invite code.','Leave',()=>{SOC.groups=SOC.groups.filter(x=>x!==g);SOC.active=SOC.groups[0]?.id||null;saveSoc();renderAll();toast(`You left ${g.name}`)})};
 $('backupBtn').onclick=()=>{
   const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),habits:S.habits,log:S.log,profile:{name:SOC.acct.name,joined:SOC.acct.joined}},null,2)],{type:'application/json'});

@@ -140,3 +140,25 @@ test('Profile: stats, achievements, name rules, theme and week start', async () 
   assert.match(await page.textContent('#gSub'), /resets every Sunday/);
   noErrors();
 });
+
+test('Groups: only the leader can delete a group; members leave instead', async () => {
+  await open(signedIn({ groups: [
+    { id: 'g1', name: 'test 3', code: 'TEST-160', leader: true, members: ['m1', 'm2', 'm3', 'm4'] },
+    { id: 'g2', name: 'Family Fit', code: 'FAMILY-FIT', leader: false, members: ['m5', 'm6', 'm7'] },
+  ], active: 'g2' }));
+  await tab('group');
+  assert.ok(await page.isHidden('#gDelete'), 'member sees no delete');
+  assert.ok(await page.isVisible('#gLeave'));
+  await page.click('#gSwitch button[data-gid=g1]');
+  assert.ok(await page.isVisible('#gDelete'), 'leader sees delete');
+  assert.ok(await page.isHidden('#gLeave'));
+  await page.click('#gDelete');
+  assert.match(await page.textContent('#dlgP'), /all 5 members/);
+  await page.click('#dlgNo');
+  assert.equal(await page.textContent('#gName'), 'test 3', 'cancel keeps the group');
+  await page.click('#gDelete'); await page.click('#dlgYes');
+  assert.equal(await page.textContent('#gName'), 'Family Fit', 'shows the next group');
+  await tab('profile');
+  assert.equal(await page.textContent('#grLabel'), 'Groups (1)');
+  noErrors();
+});

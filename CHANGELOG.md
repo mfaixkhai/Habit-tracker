@@ -2,6 +2,12 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.4.2 — 2026-11-30
+
+### Added
+- Team leaders can **delete a group** (Group tab → "Delete this group", with a confirm step). It's removed for every member; everyone keeps their own habits and history. Members still see "Leave this group" instead.
+- 1 test (24 in total).
+
 ## 0.4.1 — 2026-11-30
 
 ### Changed
