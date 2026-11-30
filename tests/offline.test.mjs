@@ -37,7 +37,7 @@ async function onlineThenReady() {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(base);
+  await page.goto(base + '?demo');
   await page.evaluate(s => localStorage.setItem('habit-proto-social-v1', JSON.stringify(s)), SIGNED_IN);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();                                   // now the service worker controls the page
