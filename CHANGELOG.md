@@ -2,6 +2,12 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.3.1 — 2026-11-30
+
+### Fixed
+- Links in the README used `habit-tracker` (small h). GitHub Pages links are case-sensitive, so the correct site is https://mfaixkhai.github.io/Habit-tracker/ (capital H).
+- Branch dashboard header shows the repo name with the right capital.
+
 ## 0.3.0 — 2026-11-30
 
 Branch dashboard: see every branch, pull request and test result at one glance.
