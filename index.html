@@ -209,7 +209,7 @@ button.brow.me{background:var(--accent-soft)}
 .gname{background:none;border:none;font:inherit;padding:0;text-align:left;display:inline}
 .gname .pen{font-size:18px;color:var(--muted);vertical-align:middle;margin-left:2px}
 nav{display:flex;border-top:1px solid var(--line);background:var(--phone);padding:8px 8px 18px}
-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;min-width:0;background:none;border:none;color:var(--muted);font-size:10.5px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button i{font-style:normal;font-size:20px}
 nav button.active{color:var(--accent);font-weight:600}
 
@@ -255,6 +255,22 @@ nav button.active{color:var(--accent);font-weight:600}
 .colors button.sel{border-color:var(--ink)}
 input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 .formnote{font-size:12px;color:var(--muted);margin-top:6px}
+/* friends tab: one small chart per person, all on the same scale */
+.fcard{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 8px;margin-bottom:10px;text-align:left}
+.fcard.me{border-color:var(--accent);border-width:1.5px}
+.fcard:active{transform:scale(.99)}
+.fhead{display:flex;align-items:center;gap:10px}
+.fhead .av{width:34px;height:34px;font-size:14px}
+.fhead .info{flex:1;min-width:0}
+.fhead .info b{display:block}
+.fhead .info span{font-size:12px;color:var(--muted)}
+.fhead .today{text-align:right;font-size:12px;color:var(--muted)}
+.fhead .today b{display:block;font-size:16px;color:var(--ink)}
+.fchart{display:block;width:100%;height:86px;margin-top:6px;overflow:visible}
+.fchart text{fill:var(--muted);font-size:10px}
+.faxis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px}
+.fhint{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+
 /* sign up / sign in */
 .onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .onb.on{display:flex}
@@ -335,6 +351,15 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <div class="hcard" id="brk"></div>
   </section>
 
+  <!-- FRIENDS -->
+  <section class="screen" id="friends">
+    <div class="toprow"><div><h1>Friends</h1><p class="sub" id="frSub"></p></div><button class="pill" id="frAdd">＋ Add</button></div>
+    <div id="frReq"></div>
+    <div class="seg" id="frRange"><button data-r="7" class="on">7 days</button><button data-r="30">30 days</button></div>
+    <p class="meta" id="frScale" style="margin:-6px 0 10px"></p>
+    <div id="frCharts"></div>
+  </section>
+
   <!-- GROUP -->
   <section class="screen" id="group">
     <div id="gEmpty" class="empty" hidden>
@@ -371,8 +396,6 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <p class="section-label">Achievements</p>
     <div class="ach" id="ach"></div>
 
-    <div class="secthead"><p class="section-label" id="frLabel">Friends</p><button class="mini-btn" id="frAdd">＋ Add</button></div>
-    <div id="frList"></div>
 
     <div class="secthead"><p class="section-label" id="grLabel">Groups</p><button class="mini-btn" id="grCreate">＋ Create</button></div>
     <div id="grList"></div>
@@ -401,6 +424,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <button class="active" data-s="today"><i>☀️</i>Today</button>
     <button data-s="history"><i>📅</i>History</button>
     <button data-s="data"><i>📈</i>Data</button>
+    <button data-s="friends"><i>🤝</i>Friends</button>
     <button data-s="group"><i>👥</i>Group</button>
     <button data-s="profile"><i>👤</i>Profile</button>
   </nav>
@@ -863,7 +887,7 @@ $('gNameBtn').onclick=openRename;$('rNo').onclick=closeRename;$('rShade').onclic
 $('rInput').onkeydown=e=>{if(e.key==='Enter')saveRename();if(e.key==='Escape')closeRename()};
 $('rInput').oninput=()=>{$('rErr').textContent=''};
 
-function renderAll(){renderToday();renderHistory();renderData();renderGroup();renderHabits();renderProfile()}
+function renderAll(){renderToday();renderHistory();renderData();renderFriends();renderGroup();renderHabits();renderProfile()}
 /* ================= ACCOUNT, FRIENDS, GROUPS (prototype: stored on this device) ================= */
 const COLORS=['#e8623a','#7c5cd6','#2f7fd1','#d1477a','#c98a12','#2f9e6b','#5b6b7a'];
 function loadSoc(){try{const r=localStorage.getItem('habit-proto-social-v1');if(r)return JSON.parse(r)}catch(e){}
@@ -1051,19 +1075,6 @@ function renderProfile(){
              ['🌟','Perfect week',st.bestRun,7],['🎯','100 points',st.total,100],['💯','1,000 points',st.total,1000]];
   $('ach').innerHTML=ACH.map(([e,n,v,goal])=>`<div class="${v>=goal?'':'lock'}"><b>${e}</b>${n}<small>${v>=goal?'Unlocked':Math.min(v,goal).toLocaleString()+' / '+goal.toLocaleString()}</small></div>`).join('');
 
-  // friends
-  $('frLabel').textContent=`Friends (${SOC.friends.length})`;
-  const fr=$('frList');fr.innerHTML='';
-  SOC.requests.forEach(id=>{const m=memberById(id),d=document.createElement('div');d.className='prow static';
-    d.innerHTML=`${avHTML(m)}<span class="info"><b>${esc(m.name)}</b><br><span class="meta">wants to be friends</span></span><div class="reqbtns"><button class="yes">Accept</button><button class="no">✕</button></div>`;
-    d.querySelector('.yes').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);SOC.friends.push(id);saveSoc();renderAll();toast(`You and ${m.name} are now friends`)};
-    d.querySelector('.no').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);saveSoc();renderAll();toast('Request declined')};
-    fr.appendChild(d)});
-  SOC.friends.forEach(id=>{const m=memberById(id),t=memToday(m),b=document.createElement('button');b.className='prow';
-    b.innerHTML=`${avHTML(m)}<span class="info"><b>${esc(m.name)}</b></span><span class="meta num">${t.today>=t.todayMax?'🎉 perfect day':`today ${t.today} / ${t.todayMax}`}</span><span class="chev">›</span>`;
-    b.onclick=()=>openMember(id);fr.appendChild(b)});
-  if(!SOC.friends.length&&!SOC.requests.length)fr.innerHTML='<p class="meta">No friends yet. Tap ＋ Add and enter their friend code.</p>';
-
   // groups
   $('grLabel').textContent=`Groups (${SOC.groups.length})`;
   const gl=$('grList');gl.innerHTML='';
@@ -1077,6 +1088,64 @@ function renderProfile(){
   document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('on',b.dataset.v===SOC.theme));
   document.querySelectorAll('#setWeek button').forEach(b=>b.classList.toggle('on',+b.dataset.v===SOC.weekStart));
 }
+/* ---------- FRIENDS TAB ---------- */
+let frRange=7;
+// daily scores for one person, oldest first (today = live value)
+function seriesFor(id){
+  const out=[];
+  for(let i=frRange-1;i>=0;i--){const d=addDays(TODAY,-i);
+    if(id==='me')out.push({d,v:scoreOf(d),mx:maxOf(d)});
+    else{const m=memberById(id),t=memToday(m);out.push({d,v:i===0?t.today:memScore(m,d),mx:t.todayMax})}}
+  return out;
+}
+function miniChart(data,yMax){
+  const W=320,H=86,T=6,B=4,n=data.length,x=i=>(n===1?W/2:i*W/(n-1)),y=v=>T+(H-T-B)*(1-v/yMax);
+  const pts=data.map((p,i)=>`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' L');
+  const avg=data.reduce((a,p)=>a+p.v,0)/n;
+  let g=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  g+=`<line x1="0" x2="${W}" y1="${y(yMax)}" y2="${y(yMax)}" stroke="var(--grid)" stroke-dasharray="2 4"/>`;
+  g+=`<line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--muted)" stroke-dasharray="3 3" opacity=".7"/>`;
+  g+=`<path d="M${pts} L${x(n-1)},${y(0)} L${x(0)},${y(0)}Z" fill="var(--accent)" opacity=".1"/>`;
+  g+=`<path d="M${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  if(n<=7)data.forEach((p,i)=>{g+=`<circle cx="${x(i)}" cy="${y(p.v)}" r="3" fill="var(--accent)"/>`});
+  g+=`<circle cx="${x(n-1)}" cy="${y(data[n-1].v)}" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`;
+  return `<svg class="fchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`;
+}
+function renderFriends(){
+  if(!SOC.acct)return;
+  $('frSub').textContent=SOC.friends.length?`${SOC.friends.length} friend${SOC.friends.length>1?'s':''} · tap a graph for their habits`:'Add friends with their friend code';
+  // requests
+  const rq=$('frReq');rq.innerHTML='';
+  SOC.requests.forEach(id=>{const m=memberById(id),d=document.createElement('div');d.className='prow static';
+    d.innerHTML=`${avHTML(m)}<span class="info"><b>${esc(m.name)}</b><br><span class="meta">wants to be friends</span></span><div class="reqbtns"><button class="yes">Accept</button><button class="no" aria-label="Decline">✕</button></div>`;
+    d.querySelector('.yes').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);SOC.friends.push(id);saveSoc();renderAll();toast(`You and ${m.name} are now friends`)};
+    d.querySelector('.no').onclick=()=>{SOC.requests=SOC.requests.filter(x=>x!==id);saveSoc();renderAll();toast('Request declined')};
+    rq.appendChild(d)});
+  const box=$('frCharts');
+  if(!SOC.friends.length){box.innerHTML='<div class="empty"><div style="font-size:40px">🤝</div><b>No friends yet</b><br>Tap ＋ Add and type a friend code, like AINA-1001.</div>';$('frScale').textContent='';return}
+  // everyone shares one y-scale so the graphs compare fairly
+  const people=['me',...SOC.friends];
+  const series=Object.fromEntries(people.map(id=>[id,seriesFor(id)]));
+  const top=Math.max(20,...Object.values(series).flat().map(p=>p.v));
+  const yMax=Math.ceil(top/10)*10;
+  $('frScale').textContent=`Same scale for everyone: 0 to ${yMax} pts. Dashed line = their average.`;
+  const first=series.me[0].d,last=series.me[series.me.length-1].d;
+  const dl=d=>frRange===7?fmt(d,{weekday:'short'}):fmt(d);
+  box.innerHTML='';
+  people.forEach(id=>{
+    const data=series[id],m=id==='me'?{name:SOC.acct.name,color:SOC.acct.color,me:true}:memberById(id);
+    const avg=Math.round(data.reduce((a,p)=>a+p.v,0)/data.length),t=data[data.length-1];
+    const b=document.createElement('button');b.className='fcard'+(id==='me'?' me':'');b.dataset.id=id;
+    b.innerHTML=`<div class="fhead">${avHTML(id==='me'?{...m,me:true,name:'You'}:m)}<div class="info"><b>${id==='me'?'You':esc(m.name)}</b><span>avg ${avg} pts/day</span></div>
+      <div class="today">today<b class="num">${t.mx&&t.v>=t.mx?'🎉 ':''}${t.v} / ${t.mx}</b></div></div>
+      ${miniChart(data,yMax)}<div class="faxis"><span>${dl(first)}</span><span>${dl(last)}</span></div>`;
+    b.onclick=()=>id==='me'?goTab('data'):openMember(id);
+    box.appendChild(b);
+  });
+}
+document.querySelectorAll('#frRange button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#frRange button').forEach(x=>x.classList.remove('on'));b.classList.add('on');frRange=+b.dataset.r;renderFriends()});
+
 function applyTheme(){if(SOC.theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=SOC.theme}
 document.querySelectorAll('#setTheme button').forEach(b=>b.onclick=()=>{SOC.theme=b.dataset.v;saveSoc();applyTheme();renderProfile()});
 document.querySelectorAll('#setWeek button').forEach(b=>b.onclick=()=>{SOC.weekStart=+b.dataset.v;saveSoc();renderAll();toast(`Weeks now start on ${SOC.weekStart?'Monday':'Sunday'}`)});
