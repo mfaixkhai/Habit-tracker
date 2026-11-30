@@ -271,6 +271,11 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 .faxis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px}
 .fhint{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
 
+.mgraph{position:absolute;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:12;transition:transform .3s ease,opacity .25s;opacity:0;cursor:pointer}
+.mgraph.show{opacity:1}
+.mgraph .fcard{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.mgraph .fchart{height:104px}
+
 /* sign up / sign in */
 .onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .onb.on{display:flex}
@@ -870,7 +875,10 @@ function openMember(id){
   $('mSheet').scrollTop=0;$('mSheet').classList.add('open');$('mShade').classList.add('open');
 }
 function groupRowsWeek(id){const g=gRange;gRange='week';const m=MEMBERS.find(x=>x.id===id),r=windowDays().reduce((a,d)=>a+memScore(m,d),0);gRange=g;return r}
-function closeMember(){$('mSheet').classList.remove('open');$('mShade').classList.remove('open')}
+function closeMember(){
+  $('mSheet').classList.remove('open');$('mShade').classList.remove('open');
+  const g=$('mGraph');if(g){g.classList.remove('show');setTimeout(()=>{if(!g.classList.contains('show')){g.remove();$('mSheet').style.maxHeight=''}},250)}
+}
 $('mClose').onclick=closeMember;$('mShade').onclick=closeMember;
 
 /* share toggle in the habit form */
@@ -1139,9 +1147,26 @@ function renderFriends(){
     b.innerHTML=`<div class="fhead">${avHTML(id==='me'?{...m,me:true,name:'You'}:m)}<div class="info"><b>${id==='me'?'You':esc(m.name)}</b><span>avg ${avg} pts/day</span></div>
       <div class="today">today<b class="num">${t.mx&&t.v>=t.mx?'🎉 ':''}${t.v} / ${t.mx}</b></div></div>
       ${miniChart(data,yMax)}<div class="faxis"><span>${dl(first)}</span><span>${dl(last)}</span></div>`;
-    b.onclick=()=>id==='me'?goTab('data'):openMember(id);
+    b.onclick=()=>id==='me'?goTab('data'):openFriendDetail(id,b);
     box.appendChild(b);
   });
+}
+// Tap a friend's graph: the graph slides to the top, their habits open underneath
+function openFriendDetail(id,card){
+  const phone=$('phone');
+  let g=$('mGraph');if(g)g.remove();
+  g=document.createElement('div');g.id='mGraph';g.className='mgraph';
+  g.innerHTML=card.outerHTML;g.firstElementChild.removeAttribute('data-id');
+  g.onclick=closeMember;g.setAttribute('aria-label','Close details');
+  phone.appendChild(g);
+  // start where the card is, then glide to the top
+  const pr=phone.getBoundingClientRect(),from=card.getBoundingClientRect().top-pr.top;
+  g.style.transition='none';g.style.transform=`translateY(${from-g.offsetTop}px)`;
+  void g.offsetWidth;
+  g.style.transition='';g.style.transform='';g.classList.add('show');
+  openMember(id);
+  // the details sheet fills the space under the graph
+  $('mSheet').style.maxHeight=(phone.clientHeight-(g.offsetTop+g.offsetHeight)-10)+'px';
 }
 document.querySelectorAll('#frRange button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#frRange button').forEach(x=>x.classList.remove('on'));b.classList.add('on');frRange=+b.dataset.r;renderFriends()});
