@@ -276,6 +276,8 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 .mgraph .fcard{margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .mgraph .fchart{height:104px}
 
+.offline{display:inline-block;margin-top:6px;background:var(--miss);color:var(--ink);font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
+
 /* sign up / sign in */
 .onb{position:absolute;inset:0;z-index:40;background:var(--phone);display:none;flex-direction:column;padding:calc(44px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 .onb.on{display:flex}
@@ -310,7 +312,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
   <!-- TODAY -->
   <section class="screen active" id="today">
     <div class="dayhead">
-      <div class="t"><h1 id="dTitle">Today</h1><p class="sub" id="dSub"></p></div>
+      <div class="t"><h1 id="dTitle">Today</h1><p class="sub" id="dSub"></p><p class="offline" id="offline" hidden>📴 Offline · ticks saved on this phone</p></div>
       <button class="navbtn" id="dPrev" aria-label="Previous day">‹</button>
       <button class="navbtn" id="dNext" aria-label="Next day">›</button>
     </div>
@@ -423,7 +425,7 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.4.2 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.5.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -1190,6 +1192,11 @@ $('backupBtn').onclick=()=>{
 $('signOut').onclick=()=>confirmBox('Sign out on this phone?','Your data stays. Sign in again with your name and PIN.','Sign out',()=>{SOC.signedIn=false;saveSoc();goTab('today');showOnb('signin')});
 
 applyTheme();
+/* offline: the app keeps working from the saved copy; show a small chip so people know */
+function showOnline(){$('offline').hidden=navigator.onLine}
+addEventListener('online',()=>{showOnline();toast('Back online')});addEventListener('offline',showOnline);showOnline();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(SOC.acct&&SOC.signedIn)renderAll();else{renderAll();showOnb(SOC.acct?'signin':'welcome')}
 </script>
 </body>

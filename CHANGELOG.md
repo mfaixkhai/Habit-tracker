@@ -2,6 +2,19 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.5.0 — 2026-11-30
+
+The app now opens with no internet, and opens faster.
+
+### Added
+- `sw.js` service worker. Pages load from the network when online (so updates arrive) and from a saved copy when offline. Icons and the manifest load from the saved copy straight away. Requests to other sites (the GitHub API) are left alone.
+- An "📴 Offline · ticks saved on this phone" chip under the date on Today when there's no internet, and a "Back online" message when it returns.
+- `tests/offline.test.mjs`: 3 tests run against a local web server (app opens and ticks work offline, icons and the branch page open offline, only the current saved version is kept). 28 tests in total.
+
+### Note
+- Everything is still saved on the phone, so there is nothing to sync yet. When Google Sheets is connected, offline ticks will be sent to the Sheet when the internet comes back.
+- `sw.js` has a `VERSION` line. Change it whenever the app's files change, so phones drop the old saved copy.
+
 ## 0.4.2 — 2026-11-30
 
 ### Added
