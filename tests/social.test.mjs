@@ -78,13 +78,14 @@ test('Groups: join by code as a member (no leader controls), create one as leade
   noErrors();
 });
 
-test('Groups: leader removes a member', async () => {
+test('Groups: leader removes a member but cannot reset their PIN', async () => {
   await open(signedIn({ groups: [{ id: 'g1', name: 'Geng Subuh', code: 'X', leader: true, members: ['m1', 'm2', 'm3', 'm4'] }], active: 'g1' }));
   await tab('group');
   assert.equal(await page.locator('#board .brow').count(), 5);
   await page.click('#gMembers'); await page.waitForTimeout(300);
   await page.click('[data-remove="m4"]'); await page.click('#dlgYes'); await page.waitForTimeout(200);
   assert.equal(await page.locator('#mmList .prow').count(), 3);
+  assert.equal(await page.locator('#pSheet [data-reset], #pSheet button:has-text("Reset PIN")').count(), 0, 'leader cannot reset anyone else\'s PIN');
   await page.click('#pClose'); await page.waitForTimeout(300);
   assert.equal(await page.locator('#board .brow').count(), 4);
   noErrors();

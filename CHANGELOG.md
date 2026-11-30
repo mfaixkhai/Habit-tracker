@@ -2,6 +2,12 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.4.1 — 2026-11-30
+
+### Changed
+- Team leaders can no longer reset anyone else's PIN. Only each person can change their own PIN (Profile → Change PIN). Leaders can still rename the group and remove members.
+- "Members & PIN resets" is now "Manage members".
+
 ## 0.4.0 — 2026-11-30
 
 Accounts, friends, groups and a Profile tab. Prototype: everything is still saved on the phone only, with sample friends and groups, until Google Sheets is connected.
