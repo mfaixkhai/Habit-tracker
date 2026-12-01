@@ -2,6 +2,16 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.8.2 — 2026-12-01
+
+### Added
+- **＋** after the goal chips in the habit form: opens **New goal**; after creating it you're back on the habit with the new goal picked.
+
+### Removed
+- The help sentence "New goals: Profile → My goals → ＋ Create." under the goal chips.
+
+No Google Sheet change: no redeploy needed. 61 tests.
+
 ## 0.8.1 — 2026-12-01
 
 ### Added
