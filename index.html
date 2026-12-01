@@ -325,6 +325,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
+.goalchips button.addgoal{min-width:40px;font-size:16px;line-height:1;color:var(--accent);border-style:dashed}
 .goalchips button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
 
 /* sign up / sign in */
@@ -478,7 +479,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.8.1 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.8.2 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -501,7 +502,6 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <label for="fGoal">Goal</label>
     <div class="goalchips" id="fGoals"></div>
     <input type="hidden" id="fGoal">
-    <p class="formnote" style="margin-top:0">New goals: Profile → My goals → ＋ Create.</p>
     <label>Icon</label>
     <div class="emojis" id="fEmojis"></div>
     <label>How hard is it?</label>
@@ -890,7 +890,7 @@ function renderGoals(){
     b.onclick=()=>openGoal(g);box.appendChild(b)});
 }
 const GOAL_EMO=['🎯','💪','🏋️','🔥','🌙','☀️','🙏','📖','💧','🍎','🥗','😴','🧠','💰','🎨','❤️'];
-function openGoal(g){   // g = goal name to edit, or null to create one
+function openGoal(g,onCreated){   // g = goal name to edit, or null to create one; onCreated(name) runs after creating
   const isNew=g===null;let emo=isNew?'🎯':goalEmoji(g);
   const isPersonal=g===DEFAULT_GOAL;
   let picked=new Set(isNew?[]:S.habits.filter(h=>goalOf(h)===g).map(h=>h.id));
@@ -941,7 +941,8 @@ function openGoal(g){   // g = goal name to edit, or null to create one
         else if(!want&&!isNew&&was===g&&!isPersonal){h.goal=DEFAULT_GOAL;changed.push(h)}
         else if(want&&was===g&&name!==g){h.goal=name;changed.push(h)}});
       if(changed.length&&typeof goalRenamed==='function')goalRenamed(changed);   // live mode sends the habits to the Sheet
-      save();goalMetaChanged();closeP();renderAll();toast(isNew?`Goal ${name} created`:name!==g?`Renamed to ${name}`:'Goal saved')};
+      save();goalMetaChanged();closeP();renderAll();toast(isNew?`Goal ${name} created`:name!==g?`Renamed to ${name}`:'Goal saved');
+      if(isNew&&onCreated)onCreated(name)};
     if($('gDel'))$('gDel').onclick=()=>{const n=S.habits.filter(h=>goalOf(h)===g).length;
       confirmBox(`Delete goal “${g}”?`,`Its ${n} habit${n===1?'':'s'} move to Personal. No habits or ticks are deleted.`,'Delete goal',()=>{
         const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=DEFAULT_GOAL);
@@ -1000,8 +1001,11 @@ const formSharing=()=>({groups:[...fGrp],shared:fGrp.length>0});
 function drawGoalChips(){
   const all=allGoals();
   const cur=$('fGoal').value.trim()||DEFAULT_GOAL;
-  $('fGoals').innerHTML=all.map(g=>`<button type="button" class="${g===cur?'sel':''}">${goalEmoji(g)} ${esc(g)}</button>`).join('');
-  $('fGoals').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('fGoal').value=all[i];drawGoalChips()});
+  $('fGoals').innerHTML=all.map(g=>`<button type="button" class="${g===cur?'sel':''}">${goalEmoji(g)} ${esc(g)}</button>`).join('')
+    +'<button type="button" class="addgoal" id="fGoalNew" aria-label="Create a new goal">＋</button>';
+  $('fGoals').querySelectorAll('button:not(.addgoal)').forEach((b,i)=>b.onclick=()=>{$('fGoal').value=all[i];drawGoalChips()});
+  // ＋ opens New goal on top of the habit form; once created, it's picked for this habit
+  $('fGoalNew').onclick=()=>openGoal(null,name=>{$('fGoal').value=name;drawGoalChips()});
 }
 const formGoal=()=>{const g=$('fGoal').value.replace(/\s+/g,' ').trim().slice(0,30)||DEFAULT_GOAL;lastGoalUsed=g;return g};
 function closeSheet(){$('sheet').classList.remove('open');$('shade').classList.remove('open');$('fName').blur()}

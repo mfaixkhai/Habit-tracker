@@ -214,7 +214,7 @@ test('Goals: Today groups habits by goal with each goal\'s score', async () => {
   assert.deepEqual(order.slice(order.indexOf('#Size S'), order.indexOf('#Personal')), ['#Size S', 'Kettlebell', 'Minum air 3L', '#Subuh', 'Zikir 100x']);
   // the form offers existing goals as chips; picking one fills the field
   await tab('profile'); await page.click('#newBtn'); await page.waitForTimeout(300);
-  assert.deepEqual(await page.$$eval('#fGoals button', e => e.map(x => x.textContent)), ['🎯 Size S', '🎯 Subuh', '🎯 Personal']);
+  assert.deepEqual(await page.$$eval('#fGoals button:not(.addgoal)', e => e.map(x => x.textContent)), ['🎯 Size S', '🎯 Subuh', '🎯 Personal']);
   await page.locator('#fGoals button', { hasText: 'Subuh' }).click();
   assert.equal(await page.inputValue('#fGoal'), 'Subuh');
   noErrors();
@@ -303,5 +303,21 @@ test('My goals: create a goal, then add and remove habits from inside the goal',
   await page.click('#sheet #fClose'); await page.waitForTimeout(300);
   await page.click('#goalNew'); await page.waitForTimeout(300); await page.fill('#gName2', 'Subuh'); await page.click('#gSave'); await page.waitForTimeout(300);
   assert.match(await page.locator('#goalList .prow', { hasText: 'Subuh' }).textContent(), /0 habits/);
+  noErrors();
+});
+
+test('Habit form: ＋ next to the goal chips creates a goal and picks it for the habit', async () => {
+  await open(signedIn());
+  await tab('profile'); await page.locator('#existing .habit').first().click(); await page.waitForTimeout(300);
+  assert.equal(await page.locator('#sheet .formnote', { hasText: 'New goals' }).count(), 0, 'no help sentence');
+  await page.click('#fGoalNew'); await page.waitForTimeout(300);
+  assert.match(await page.textContent('#pSheet h2'), /New goal/);
+  await page.fill('#gName2', 'Size S'); await page.locator('#gEmo button', { hasText: '💪' }).click();
+  await page.click('#gSave'); await page.waitForTimeout(300);
+  assert.ok(await page.isVisible('#sheet.open'), 'back on the habit form');
+  assert.equal(await page.inputValue('#fGoal'), 'Size S');
+  assert.equal(await page.locator('#fGoals button.sel').textContent(), '💪 Size S');
+  await page.click('#fSave'); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => S.habits[0].goal), 'Size S');
   noErrors();
 });
