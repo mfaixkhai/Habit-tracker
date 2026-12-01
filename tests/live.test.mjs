@@ -133,7 +133,14 @@ test('Live: two people become friends by code and see each other', async () => {
   await until(async () => (await aina.$$eval('.fcard .info b', e => e.map(x => x.textContent))).includes('Hafiz'));
   await aina.click('.fcard:not(.me)'); await aina.waitForTimeout(400);
   assert.equal(await aina.textContent('#mName'), 'Hafiz');
-  assert.match(await aina.textContent('#mHabits'), /Gym/);
+  assert.equal(await aina.locator('#mGoals .fgoal2').count(), 0, 'nothing shared yet: friends see shared goals only');
+  await aina.click('#mClose'); await aina.waitForTimeout(300);
+  // Hafiz shares his Personal goal with all friends
+  await tab(hafiz, 'profile'); await hafiz.locator('#goalList .prow', { hasText: 'Personal' }).click(); await hafiz.waitForTimeout(300);
+  await hafiz.click('#gShMode button[data-v=all]'); await hafiz.click('#gSave');
+  await until(() => (b.sheets.Members.rows.find(r => r[1] === 'Hafiz') || [])[8]?.includes('"all"'));
+  await aina.reload(); await tab(aina, 'friends'); await aina.click('.fcard:not(.me)'); await aina.waitForTimeout(400);
+  await until(async () => /Gym/.test(await aina.textContent('#mGoals')));
   assert.deepEqual([...aina.errors, ...hafiz.errors], []);
   await aina.close2(); await hafiz.close2();
 });
@@ -228,6 +235,6 @@ test('Live: goals are saved in the Sheet and come back after reopening', async (
   await p.fill('#fName', 'Kettlebell'); await p.fill('#fGoal', 'Size S'); await p.click('#fSave');
   await until(() => rows(b, 'Habits').length === 1 && rows(b, 'Habits')[0][8] === 'Size S');
   await p.reload(); await tab(p, 'today');
-  await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join() === '🎯 Size S');
+  await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join().replace(/[▾▸]\s*/g, '') === '🎯 Size S');
   await p.close2();
 });

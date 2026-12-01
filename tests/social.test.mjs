@@ -196,14 +196,14 @@ test('Goals: Today groups habits by goal with each goal\'s score', async () => {
   await add('Minum air 3L', 'Size S', 10);
   await add('Zikir 100x', 'Subuh', 5);
   await tab('today');
-  const heads = await page.$$eval('.goalhead .gname', e => e.map(x => x.textContent));
+  const heads = await page.$$eval('.goalhead .gname', e => e.map(x => x.textContent.replace(/[▾▸]\s*/, '')));
   assert.deepEqual(heads, ['🎯 Personal', '🎯 Size S', '🎯 Subuh'], 'one heading per goal, in the order goals were first used');
   assert.match(await page.locator('.goalhead').nth(1).locator('.gsc').textContent(), /^0 \/ 30$/);
   // tick Kettlebell: Size S goes to 20 / 30
   await page.locator('#list .habit', { hasText: 'Kettlebell' }).click();
   assert.match(await page.locator('.goalhead').nth(1).locator('.gsc').textContent(), /^20 \/ 30$/);
   // habits sit under their own goal heading
-  const order = await page.$$eval('#list > *', e => e.map(x => x.classList.contains('goalhead') ? '#' + x.querySelector('.gname').textContent.replace('🎯 ', '') : x.querySelector('.name').textContent));
+  const order = await page.$$eval('#list > *', e => e.map(x => x.classList.contains('goalhead') ? '#' + x.querySelector('.gname').textContent.replace(/[▾▸]\s*/, '').replace('🎯 ', '') : x.querySelector('.name').textContent));
   assert.deepEqual(order.slice(order.indexOf('#Size S')), ['#Size S', 'Kettlebell', 'Minum air 3L', '#Subuh', 'Zikir 100x']);
   // the form offers existing goals as chips; picking one fills the field
   await tab('profile'); await page.click('#newBtn'); await page.waitForTimeout(300);

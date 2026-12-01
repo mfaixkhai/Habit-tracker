@@ -317,6 +317,11 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .fgoal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
 .fgoal .fgh{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:13px;color:var(--muted)}
 .fgoal .fgh .d{color:var(--ink)}
+.avbtn{position:relative;border:none;background:none;padding:0;cursor:pointer;flex-shrink:0}
+.avcam{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:12px}
+.av.photo{background-size:cover;background-position:center}
+.gpic{display:inline-block;width:34px;height:34px;border-radius:10px;background-size:cover;background-position:center;vertical-align:-6px;margin-right:8px}
+.gpic.sm{width:30px;height:30px;margin:0}
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
@@ -419,7 +424,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     </div>
     <div id="gBody">
     <div class="gswitch" id="gSwitch"></div>
-    <div class="toprow"><div><h1><button class="gname" id="gNameBtn" aria-label="Edit group name"><span id="gName"></span> <span class="pen" id="gPen">✎</span></button></h1><p class="sub" id="gSub"></p></div><button class="pill" id="inviteBtn">Invite</button></div>
+    <div class="toprow"><div><h1><button class="gname" id="gNameBtn" aria-label="Edit group name"><span id="gPic"></span><span id="gName"></span> <span class="pen" id="gPen">✎</span></button></h1><p class="sub" id="gSub"></p></div><button class="pill" id="inviteBtn">Invite</button></div>
     <button class="prow" id="gMembers" style="margin-top:10px"><span class="info">👑 Manage members</span><span class="chev">›</span></button>
     <div class="seg" id="gRange"><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div>
     <div class="podium" id="podium"></div>
@@ -435,7 +440,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
   <!-- PROFILE -->
   <section class="screen" id="profile">
     <div class="phead">
-      <span class="av" id="pAv"></span>
+      <button class="avbtn" id="pAvBtn" aria-label="Change picture"><span class="av" id="pAv"></span><span class="avcam">📷</span></button>
       <div class="info"><h1 id="pName"></h1><p class="sub" id="pMeta"></p></div>
       <button class="navbtn" id="pEdit" aria-label="Edit name and colour">✎</button>
     </div>
@@ -473,7 +478,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.7.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.8.0 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -632,6 +637,7 @@ const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
 /* sharing: h.groups = [group ids] (missing = every group, as before). Friends: per goal, see S.goalMeta */
 const inGroup=(h,gid)=>!Array.isArray(h.groups)||h.groups.includes(gid);
 const goalMeta=()=>S.goalMeta||(S.goalMeta={order:[],meta:{}});
+function goalMetaChanged(){}   // live mode replaces this to save goal settings to the Sheet
 const gset=n=>goalMeta().meta[n]||{};
 const goalEmoji=n=>gset(n).emoji||'🎯';
 const goalsOf=list=>{const names=[...new Set(list.map(goalOf))],ord=goalMeta().order,at=n=>{const i=ord.indexOf(n);return i<0?1e9:i};
@@ -709,7 +715,7 @@ function renderToday(){
       head.innerHTML=`<div class="goalrow"><span class="gname"><span class="caret">${col?'▸':'▾'}</span> ${goalEmoji(g)} ${esc(g)}</span><span class="gsc num">${gs} / ${gm}</span></div>
         <div class="gbar"><span style="width:${gm?gs/gm*100:0}%"></span></div>
         ${col?`<div class="gtarget">${inG.length} habit${inG.length>1?'s':''} hidden · tap to show</div>`:''}`;
-      head.onclick=()=>{const m=goalMeta().meta;(m[g]??={}).collapsed=!col;save();renderToday()};
+      head.onclick=()=>{const m=goalMeta().meta;(m[g]??={}).collapsed=!col;save();goalMetaChanged();renderToday()};
       list.appendChild(head);
     }
     if(showHeads&&gset(g).collapsed)return;
@@ -832,17 +838,20 @@ const fgFolded=new Set();   // friend goals folded in their details (this visit 
 function renderMemberGoals(m){
   const box=$('mGoals');box.innerHTML='';
   $('mHabits').previousElementSibling.hidden=false;
-  if(!m.goals||!m.goals.length||!SOC.friends.includes(m.id))return;
+  const goals=m.live?(m.live.goals||[]).map(g=>({name:g.name,emoji:g.emoji,habits:g.habits.map(h=>[h.emoji,h.name,h.points]),
+    real:{done:g.habits.map(h=>h.done),streak:g.habits.map(h=>h.streak),scores:g.scores||{},max:g.max}})):(m.goals||[]);
+  if(!goals.length||!SOC.friends.includes(m.id))return;
   // one list grouped by goal: each goal they share with you, then their other shared habits; no habit twice
-  const row=(h,j,seed)=>{const done=prnd(j*11+seed+(+m.id.slice(1))*13)<(m.rate||.6),st=Math.floor(prnd(j*7+seed+(+m.id.slice(1)))*20);
+  const sid=+(String(m.id).replace(/\D/g,'').slice(-4))||1;
+  const row=(h,j,seed,g)=>{const done=g&&g.real?!!g.real.done[j]:prnd(j*11+seed+sid*13)<(m.rate||.6),st=g&&g.real?(g.real.streak[j]||0):Math.floor(prnd(j*7+seed+sid)*20);
     return {done,pts:h[2],html:`<div class="habit${done?' done':''}"><div class="emoji">${h[0]}</div><div class="info"><div class="name">${esc(h[1])}</div><div class="meta">${st?'🔥 '+st+' day streak':'No streak yet'}</div></div><span class="pts">${done?'+':''}${h[2]} pts</span><div class="check">✓</div></div>`}};
   box.innerHTML='<p class="section-label">'+esc(m.name)+'\'s habits today</p>';
-  const inGoal=new Set(m.goals.flatMap(g=>g.habits.map(h=>h[1].toLowerCase())));
-  const canFold=m.goals.length>1;
-  m.goals.forEach((g,gi)=>{
-    const rows=g.habits.map((h,j)=>row(h,j,gi*31)),sc=rows.reduce((a,r)=>a+(r.done?r.pts:0),0),mx=rows.reduce((a,r)=>a+r.pts,0);
-    // last 7 days of this goal's points (today = live score); real friends' numbers come from the Sheet
-    const series=[];for(let i=6;i>=0;i--){const d=addDays(TODAY,-i);series.push({d,v:i===0?sc:Math.round(mx*Math.min(1,prnd(i*19+gi*41+(+m.id.slice(1))*7)*.6+(m.rate||.6)*.55)/5)*5})}
+  const inGoal=new Set(goals.flatMap(g=>g.habits.map(h=>h[1].toLowerCase())));
+  const canFold=goals.length>1;
+  goals.forEach((g,gi)=>{
+    const rows=g.habits.map((h,j)=>row(h,j,gi*31,g)),sc=rows.reduce((a,r)=>a+(r.done?r.pts:0),0),mx=g.real&&g.real.max?g.real.max:rows.reduce((a,r)=>a+r.pts,0);
+    // last 7 days of this goal's points: from the Sheet for real friends, made up for demo friends
+    const series=[];for(let i=6;i>=0;i--){const d=addDays(TODAY,-i);series.push({d,v:g.real?(i===0?sc:(g.real.scores[key(d)]||0)):(i===0?sc:Math.round(mx*Math.min(1,prnd(i*19+gi*41+sid*7)*.6+(m.rate||.6)*.55)/5)*5)})}
     const avg=Math.round(series.reduce((a,p)=>a+p.v,0)/7),fk=m.id+'|'+g.name,folded=canFold&&fgFolded.has(fk);
     const c=document.createElement('div');c.className='fgoalblock';
     c.innerHTML=`<div class="fgoal2"><button type="button" class="fgtop"${canFold?'':' disabled'}><span class="gname">${canFold?`<span class="caret">${folded?'▸':'▾'}</span> `:''}${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx} today</span></button>
@@ -854,7 +863,7 @@ function renderMemberGoals(m){
     box.appendChild(c);
   });
   const others=m.habits.filter(h=>!inGoal.has(h[1].toLowerCase()));
-  const hidden=(m.priv||0)+others.length;
+  const hidden=m.live?(m.priv||0):(m.priv||0)+others.length;
   if(hidden){const n=document.createElement('p');n.className='meta';n.style.marginTop='6px';n.textContent=`🔒 ${hidden} other habit${hidden>1?'s':''}: count toward ${m.name}'s score, not shared with you.`;box.appendChild(n)}
   // the old separate list is replaced by the goal-grouped one
   $('mHabits').innerHTML='';$('mPrivate').textContent='';$('mHabits').previousElementSibling.hidden=true;
@@ -866,7 +875,7 @@ function useGoal(m,g){
     if(!add.length)return;
     const meta=goalMeta();if(!meta.meta[g.name])meta.meta[g.name]={emoji:g.emoji};
     const made=add.map((h,i)=>({id:'h'+Date.now()+i,name:h[1],emoji:h[0],points:h[2],days:[0,1,2,3,4,5,6],created:TK,goal:g.name,friends:'all',groups:SOC.groups.map(x=>x.id),shared:true}));
-    S.habits.push(...made);save();if(typeof goalRenamed==='function')goalRenamed(made);
+    S.habits.push(...made);save();goalMetaChanged();if(typeof goalRenamed==='function')goalRenamed(made);
     closeMember();renderAll();toast(`${g.emoji} ${g.name} added · ${made.length} habit${made.length>1?'s':''}`)});
   $('dlgYes').classList.remove('danger');$('dlgYes').style.background='var(--accent)';$('dlgYes').style.borderColor='var(--accent)';
 }
@@ -902,7 +911,7 @@ function openGoal(g){
       $('gShNote').textContent=shm==='all'?'All your friends see this goal and its progress, and can use it':shm==='none'?'Only you see this goal':shIds.length?shIds.map(id=>memberById(id)?.name).filter(Boolean).join(', ')+' can see and use it':'Tap the friends who can see it';
     };drawSh();
     r.querySelectorAll('#gEmo button').forEach(b=>b.onclick=()=>{emo=b.textContent;r.querySelectorAll('#gEmo button').forEach(x=>x.classList.toggle('sel',x===b))});
-    const move=d=>{const ord=allGoals();const j=ord.indexOf(g);[ord[j],ord[j+d]]=[ord[j+d],ord[j]];goalMeta().order=ord;save();renderAll();closeP();openGoal(g);toast(d<0?'Moved up':'Moved down')};
+    const move=d=>{const ord=allGoals();const j=ord.indexOf(g);[ord[j],ord[j+d]]=[ord[j+d],ord[j]];goalMeta().order=ord;save();goalMetaChanged();renderAll();closeP();openGoal(g);toast(d<0?'Moved up':'Moved down')};
     $('gUp').onclick=()=>move(-1);$('gDown').onclick=()=>move(1);
     $('gSave').onclick=()=>{
       const name=$('gName2').value.replace(/\s+/g,' ').trim().slice(0,30);
@@ -915,13 +924,13 @@ function openGoal(g){
         const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=name);
         if(typeof goalRenamed==='function')goalRenamed(changed);   // live mode sends the habits to the Sheet
       }
-      save();closeP();renderAll();toast(name!==g?`Renamed to ${name}`:'Goal saved')};
+      save();goalMetaChanged();closeP();renderAll();toast(name!==g?`Renamed to ${name}`:'Goal saved')};
     if($('gDel'))$('gDel').onclick=()=>{const n=S.habits.filter(h=>goalOf(h)===g).length;
       confirmBox(`Delete goal “${g}”?`,`Its ${n} habit${n===1?'':'s'} move to Personal. No habits or ticks are deleted.`,'Delete goal',()=>{
         const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=DEFAULT_GOAL);
         const meta=goalMeta();delete meta.meta[g];meta.order=meta.order.filter(x=>x!==g);
         if(typeof goalRenamed==='function')goalRenamed(changed);
-        save();closeP();renderAll();toast('Goal deleted · habits moved to Personal')})};
+        save();goalMetaChanged();closeP();renderAll();toast('Goal deleted · habits moved to Personal')})};
   });
 }
 function renderHabits(){
@@ -1050,11 +1059,24 @@ function groupRows(){
   const gMax=d=>S.habits.filter(h=>sched(h,d)&&inGroup(h,gid)).reduce((a,h)=>a+h.points,0);
   const me={id:'me',name:'You',color:SOC.acct?SOC.acct.color:'var(--accent)',me:true,
     total:ds.reduce((a,d)=>a+gScore(d),0),today:gScore(TODAY),todayMax:gMax(TODAY)};
-  const rows=MEMBERS.filter(m=>ids.includes(m.id)).map(m=>({...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),...memToday(m)}));
+  const rows=MEMBERS.filter(m=>ids.includes(m.id)).map(m=>{const gs=m.live&&m.live.groupScores&&m.live.groupScores[gid];
+    if(gs)return {...m,total:ds.reduce((a,d)=>a+(gs.scores[key(d)]||0),0),today:gs.scores[TK]||0,todayMax:gs.max};   // only habits switched on for this group
+    return {...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),...memToday(m)}});
   return [me,...rows].sort((a,b)=>b.total-a.total);
 }
 const memToday=m=>m.live?{today:m.live.today.score,todayMax:m.live.today.max}:({today:m.habits.reduce((t,h,j)=>t+(memDone(m,j)?h[2]:0),0)+(m.priv&&memDone(m,9)?m.priv*5:0),todayMax:m.habits.reduce((t,h)=>t+h[2],0)+m.priv*5});
-const avHTML=r=>`<span class="av" style="background:${r.color}">${esc((r.me&&SOC.acct?SOC.acct.name:r.name)[0].toUpperCase())}</span>`;
+const photoOf=r=>r.me&&SOC.acct?SOC.acct.photo:r.photo;
+const avHTML=r=>{const ph=photoOf(r);return ph&&/^data:image\//.test(ph)?`<span class="av photo" style="background-image:url('${ph}')"></span>`
+  :`<span class="av" style="background:${r.color}">${esc((r.me&&SOC.acct?SOC.acct.name:r.name)[0].toUpperCase())}</span>`};
+/* pick a picture, crop it square and shrink it to ~96px JPEG (fits in one Sheet cell) */
+function pickPhoto(done){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;const img=new Image();img.onload=()=>{
+    const c=document.createElement('canvas'),n=96,sz=Math.min(img.width,img.height);c.width=c.height=n;
+    c.getContext('2d').drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,n,n);
+    URL.revokeObjectURL(img.src);done(c.toDataURL('image/jpeg',.72))};img.src=URL.createObjectURL(f)};
+  inp.click();
+}
 function ringSVG(v,mx){const p=mx?Math.min(1,v/mx):0,C=2*Math.PI*16;
   return `<svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--miss)" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--done)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 20 20)"/></svg>`}
 function renderGroup(){
@@ -1063,7 +1085,7 @@ function renderGroup(){
   if(!g)return;
   $('gSwitch').innerHTML=SOC.groups.length>1?SOC.groups.map(x=>`<button data-gid="${x.id}" class="${x.id===g.id?'on':''}">${x.leader?'👑 ':''}${esc(x.name)}</button>`).join(''):'';
   document.querySelectorAll('#gSwitch button').forEach(b=>b.onclick=()=>{SOC.active=b.dataset.gid;saveSoc();renderGroup()});
-  $('gName').textContent=g.name;$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
+  $('gName').textContent=g.name;$('gPic').innerHTML=g.photo?`<span class="gpic" style="background-image:url('${g.photo}')"></span>`:'';$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
   $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;$('gDelete').hidden=!g.leader;
   const mine=S.habits.filter(h=>inGroup(h,g.id));
   $('gCount').textContent=mine.length?`Your habits counted here: ${mine.map(h=>h.emoji+' '+h.name).join(', ')}. Change this in each habit → Share with.`:'None of your habits count here yet. Edit a habit → Share with to switch this group on.';
@@ -1266,7 +1288,7 @@ function openManageMembers(){
   const g=activeGroup();
   const list=()=>g.members.map(id=>{const m=memberById(id);return `<div class="prow static">${avHTML(m)}<span class="info">${esc(m.name)}</span>
     <div class="reqbtns"><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
-  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
+  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p>${groupPicHTML(g)}<div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{bindGroupPic(g);
     const bind=()=>{
       r.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const m=memberById(b.dataset.remove);
         confirmBox(`Remove ${m.name}?`,`They leave ${g.name}. Their own habits and data stay with them.`,'Remove',()=>{g.members=g.members.filter(x=>x!==m.id);saveSoc();$('mmList').innerHTML=list();bind();renderAll();toast(`${m.name} removed`)})})};
@@ -1279,6 +1301,9 @@ function renderMemberActions(m){
   else{const b=document.createElement('button');b.className='del';b.textContent='Remove friend';
     b.onclick=()=>confirmBox(`Remove ${m.name} as a friend?`,'You stop seeing each other in Friends. Groups are not affected.','Remove',()=>{SOC.friends=SOC.friends.filter(x=>x!==m.id);saveSoc();closeMember();renderAll();toast('Friend removed')});box.appendChild(b)}
 }
+const groupPicHTML=g=>`<button class="prow" id="gPicBtn" type="button" style="margin-top:12px">${g.photo?`<span class="gpic sm" style="background-image:url('${g.photo}')"></span>`:'<span style="font-size:22px">🖼️</span>'}<span class="info">${g.photo?'Change':'Add'} group picture</span><span class="chev">›</span></button>`;
+function bindGroupPic(g){$('gPicBtn').onclick=()=>pickPhoto(ph=>setGroupPhoto(g,ph))}
+function setGroupPhoto(g,ph){g.photo=ph;saveSoc();closeP();renderAll();toast('Group picture updated')}   // live mode saves it to the Sheet first
 function goTab(name){document.querySelector(`nav button[data-s=${name}]`).click()}
 
 /* ---------- stats & achievements ---------- */
@@ -1296,7 +1321,7 @@ function myStats(){
 function renderProfile(){
   if(!SOC.acct)return;
   const a=SOC.acct;
-  $('pAv').style.background=a.color;$('pAv').textContent=a.name[0].toUpperCase();
+  if(a.photo){$('pAv').style.background=`center/cover url('${a.photo}')`;$('pAv').textContent=''}else{$('pAv').style.background=a.color;$('pAv').textContent=a.name[0].toUpperCase()}
   $('pName').textContent=a.name;
   const lead=SOC.groups.filter(g=>g.leader).map(g=>g.name);
   $('pMeta').textContent=(lead.length?`👑 Team leader · ${lead.join(', ')} · `:'')+`Joined ${fmt(fromKey(a.joined),{day:'numeric',month:'short',year:'numeric'})}`;
@@ -1311,7 +1336,7 @@ function renderProfile(){
   $('grLabel').textContent=`Groups (${SOC.groups.length})`;
   const gl=$('grList');gl.innerHTML='';
   SOC.groups.forEach(g=>{const b=document.createElement('button');b.className='prow';
-    b.innerHTML=`<span style="font-size:22px">${g.leader?'👑':'👥'}</span><span class="info"><b>${esc(g.name)}</b><br><span class="meta">${g.members.length+1} members · code ${esc(g.code)}</span></span>${g.id===activeGroup().id?'<span class="tag">Showing</span>':''}<span class="chev">›</span>`;
+    b.innerHTML=`${g.photo?`<span class="gpic sm" style="background-image:url('${g.photo}')"></span>`:`<span style="font-size:22px">${g.leader?'👑':'👥'}</span>`}<span class="info"><b>${esc(g.name)}</b><br><span class="meta">${g.members.length+1} members · code ${esc(g.code)}</span></span>${g.id===activeGroup().id?'<span class="tag">Showing</span>':''}<span class="chev">›</span>`;
     b.onclick=()=>{SOC.active=g.id;saveSoc();renderAll();goTab('group')};gl.appendChild(b)});
   const j=document.createElement('button');j.className='prow';j.innerHTML='<span style="font-size:22px">🔑</span><span class="info">Join with invite code</span><span class="chev">›</span>';
   j.onclick=openJoinGroup;gl.appendChild(j);
@@ -1401,6 +1426,8 @@ document.querySelectorAll('#setTheme button').forEach(b=>b.onclick=()=>{SOC.them
 document.querySelectorAll('#setWeek button').forEach(b=>b.onclick=()=>{SOC.weekStart=+b.dataset.v;saveSoc();renderAll();toast(`Weeks now start on ${SOC.weekStart?'Monday':'Sunday'}`)});
 $('pEdit').onclick=openEditAccount;$('accEdit').onclick=openEditAccount;$('accPin').onclick=openChangePin;
 $('pCode').onclick=()=>{copy(SOC.acct.code);toast('Friend code copied')};
+$('pAvBtn').onclick=()=>pickPhoto(ph=>setMyPhoto(ph));
+function setMyPhoto(ph){SOC.acct.photo=ph;saveSoc();renderAll();toast('Picture updated')}   // live mode saves it to the Sheet first
 $('frAdd').onclick=openAddFriend;$('grCreate').onclick=openCreateGroup;
 $('gEmptyCreate').onclick=openCreateGroup;$('gEmptyJoin').onclick=openJoinGroup;$('gMembers').onclick=openManageMembers;
 $('gDelete').onclick=()=>{const g=activeGroup();if(!g||!g.leader)return;
@@ -1462,23 +1489,34 @@ async function flush(){
       OUT.splice(0,batch.length);saveOut();
     }
   }catch(e){}
-  flushing=false;showOnline();
+  flushing=false;showOnline();pushGoalMeta();
   if(!OUT.length)refresh();
 }
 
 /* ---- read everything from the Sheet ---- */
 function setPeople(people){
   MEMBERS.length=0;
-  Object.entries(people||{}).forEach(([id,p])=>MEMBERS.push({id,name:p.name,color:p.color,priv:p.private,
+  Object.entries(people||{}).forEach(([id,p])=>MEMBERS.push({id,name:p.name,color:p.color,photo:p.photo||'',priv:p.private,
     habits:p.habits.map(h=>[h.emoji,h.name,h.points]),
-    live:{scores:p.scores||{},today:p.today||{score:0,max:0},done:p.habits.map(h=>h.done),streak:p.habits.map(h=>h.streak)}}));
+    live:{scores:p.scores||{},today:p.today||{score:0,max:0},done:p.habits.map(h=>h.done),streak:p.habits.map(h=>h.streak),
+          goals:p.goals||[],groupScores:p.groupScores||{}}}));
 }
+/* goal settings (order, emoji, folded, who can see each goal) are saved to the Sheet so every phone matches */
+let gmTimer=null;
+goalMetaChanged=function(){SOC.goalMetaDirty=true;saveSoc();clearTimeout(gmTimer);gmTimer=setTimeout(pushGoalMeta,500)};
+async function pushGoalMeta(){
+  if(!SOC.goalMetaDirty||!SOC.token||!navigator.onLine)return;
+  try{const j=await api('saveGoalMeta',{goalMeta:goalMeta()});if(j.ok){SOC.goalMetaDirty=false;saveSoc()}}catch(e){}
+}
+setMyPhoto=async function(ph){const j=await call('setPhoto',{photo:ph});if(!j)return;SOC.acct.photo=ph;saveSoc();renderAll();toast('Picture updated')};
+setGroupPhoto=async function(g,ph){const j=await call('groupPhoto',{groupId:g.id,photo:ph});if(!j)return;g.photo=ph;saveSoc();closeP();renderAll();toast('Group picture updated')};
 function applyState(st){
   SOC.acct=st.me;SOC.friends=st.friends;SOC.requests=st.requests;SOC.sent=st.sent;SOC.groups=st.groups;SOC.people=st.people;
   if(!SOC.groups.some(g=>g.id===SOC.active))SOC.active=SOC.groups[0]?.id||null;
   const prevGoal=Object.fromEntries(S.habits.map(h=>[h.id,h.goal]));
   st.habits.forEach(h=>{if(!('goal' in h)&&prevGoal[h.id])h.goal=prevGoal[h.id]});   // older Sheet script: keep goals from this phone
-  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // S.goalMeta (order, emoji, collapsed) stays on this phone   // changes not sent yet stay on top
+  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);
+  if(SOC.goalMetaDirty)pushGoalMeta();else if(st.me.goalMeta)S.goalMeta=st.me.goalMeta;   // the Sheet's goal settings, unless this phone has unsent changes   // changes not sent yet stay on top
   setPeople(st.people);saveSoc();save();renderAll();
 }
 let refreshing=false;
@@ -1661,7 +1699,10 @@ renderMemberActions=function(m){
   if(SOC.friends.includes(m.id)){const b=document.createElement('button');b.className='del';b.textContent='Remove friend';
     b.onclick=()=>confirmBox(`Remove ${m.name} as a friend?`,'You stop seeing each other in Friends. Groups are not affected.','Remove',async()=>{
       if(await call('unfriend',{id:m.id})){closeMember();toast('Friend removed');refresh()}});box.appendChild(b)}
-  else{const p=document.createElement('p');p.className='formnote';p.textContent=`To add ${m.name} as a friend, ask for their friend code.`;box.appendChild(p)}
+  else if((SOC.sent||[]).includes(m.id)){const p=document.createElement('p');p.className='formnote';p.textContent=`Friend request sent · waiting for ${m.name} to accept.`;box.appendChild(p)}
+  else{const b=document.createElement('button');b.className='del';b.style.color='var(--ink)';b.textContent='＋ Add friend';
+    b.onclick=async()=>{busy(b,true);const j=await call('friendRequest',{id:m.id});busy(b,false);if(!j)return;
+      closeMember();toast(j.accepted?`You and ${j.name} are now friends 🎉`:`Friend request sent to ${j.name}`);refresh()};box.appendChild(b)}
 };
 
 /* ---- groups ---- */
@@ -1684,7 +1725,7 @@ openManageMembers=function(){
   const g=activeGroup();
   const list=()=>g.members.map(id=>{const m=memberById(id);if(!m)return'';return `<div class="prow static">${avHTML(m)}<span class="info">${esc(m.name)}</span>
     <div class="reqbtns"><button class="no" data-remove="${id}" style="color:var(--danger)">Remove</button></div></div>`}).join('')||'<div class="empty">No other members yet. Share the invite code.</div>';
-  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p><div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{
+  openP('Members',`<p class="sub">You're the team leader of ${esc(g.name)}. Only each person can change their own PIN.</p>${groupPicHTML(g)}<div id="mmList" style="margin-top:12px">${list()}</div>`,r=>{bindGroupPic(g);
     const bind=()=>r.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const m=memberById(b.dataset.remove);
       confirmBox(`Remove ${m.name}?`,`They leave ${g.name}. Their own habits and data stay with them.`,'Remove',async()=>{
         if(!await call('groupRemove',{groupId:g.id,memberId:m.id}))return;
