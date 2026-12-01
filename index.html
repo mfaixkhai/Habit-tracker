@@ -309,6 +309,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .frpick button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
 .gcount{font-size:12px;color:var(--muted);margin:10px 2px 0}
 .goalsel{max-width:55%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;font:600 14px inherit;font-family:inherit}
+.fhead2{cursor:default;margin-top:14px}
 .fgoal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
 .fgoal .fgh{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:13px;color:var(--muted)}
 .fgoal .fgh .d{color:var(--ink)}
@@ -829,18 +830,29 @@ document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
 /* B: a friend's shared goals; "Use this goal" copies its habits into your own goal of the same name */
 function renderMemberGoals(m){
   const box=$('mGoals');box.innerHTML='';
+  $('mHabits').previousElementSibling.hidden=false;
   if(!m.goals||!m.goals.length||!SOC.friends.includes(m.id))return;
-  box.innerHTML='<p class="section-label">Goals '+esc(m.name)+' shares with you</p>';
+  // one list grouped by goal: each goal they share with you, then their other shared habits; no habit twice
+  const row=(h,j,seed)=>{const done=prnd(j*11+seed+(+m.id.slice(1))*13)<(m.rate||.6),st=Math.floor(prnd(j*7+seed+(+m.id.slice(1)))*20);
+    return {done,pts:h[2],html:`<div class="habit${done?' done':''}"><div class="emoji">${h[0]}</div><div class="info"><div class="name">${esc(h[1])}</div><div class="meta">${st?'🔥 '+st+' day streak':'No streak yet'}</div></div><span class="pts">${done?'+':''}${h[2]} pts</span><div class="check">✓</div></div>`}};
+  box.innerHTML='<p class="section-label">'+esc(m.name)+'\'s habits today</p>';
+  const inGoal=new Set(m.goals.flatMap(g=>g.habits.map(h=>h[1].toLowerCase())));
   m.goals.forEach((g,gi)=>{
-    const done=g.habits.map((h,j)=>prnd(j*11+gi*7+(+m.id.slice(1))*13)<(m.rate||.6)),sc=g.habits.reduce((a,h,j)=>a+(done[j]?h[2]:0),0),mx=g.habits.reduce((a,h)=>a+h[2],0);
-    const c=document.createElement('div');c.className='fgoal';
-    c.innerHTML=`<div class="goalrow"><span class="gname">${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx} today</span></div>
+    const rows=g.habits.map((h,j)=>row(h,j,gi*31)),sc=rows.reduce((a,r)=>a+(r.done?r.pts:0),0),mx=rows.reduce((a,r)=>a+r.pts,0);
+    const c=document.createElement('div');
+    c.innerHTML=`<div class="goalhead fhead2"><div class="goalrow"><span class="gname">${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx}</span></div>
       <div class="gbar"><span style="width:${mx?sc/mx*100:0}%"></span></div>
-      <div class="fgh">${g.habits.map((h,j)=>`<span class="${done[j]?'d':''}">${done[j]?'✓':'○'} ${h[0]} ${esc(h[1])} · ${h[2]}</span>`).join('')}</div>
-      <button class="mini-btn" type="button">＋ Use this goal</button>`;
+      <button class="mini-btn" type="button" style="margin-top:8px">＋ Use this goal</button></div>${rows.map(r=>r.html).join('')}`;
     c.querySelector('button').onclick=()=>useGoal(m,g);
     box.appendChild(c);
   });
+  const others=m.habits.filter(h=>!inGoal.has(h[1].toLowerCase()));
+  if(others.length&&window.SHARE_PER_HABIT){const c=document.createElement('div');
+    c.innerHTML=`<div class="goalhead fhead2"><div class="goalrow"><span class="gname">Other habits</span></div></div>${others.map((h,j)=>row(h,j,97).html).join('')}`;box.appendChild(c)}
+  const hidden=(m.priv||0)+(window.SHARE_PER_HABIT?0:others.length);
+  if(hidden){const n=document.createElement('p');n.className='meta';n.style.marginTop='6px';n.textContent=`🔒 ${hidden} other habit${hidden>1?'s':''}: count toward ${m.name}'s score, not shared with you.`;box.appendChild(n)}
+  // the old separate list is replaced by the goal-grouped one
+  $('mHabits').innerHTML='';$('mPrivate').textContent='';$('mHabits').previousElementSibling.hidden=true;
 }
 function useGoal(m,g){
   const mine=S.habits.filter(h=>goalOf(h)===g.name).map(h=>h.name.toLowerCase());
@@ -949,9 +961,10 @@ function openSheet(h){
 }
 let lastGoalUsed=null,fFr='all',fFrIds=[],fGrp=[];
 function drawSharing(){
+  const perHabit=!!window.SHARE_PER_HABIT;$('fFrMode').closest('.sharerow').hidden=!perHabit;$('fFrPick').hidden=true;
   document.querySelectorAll('#fFrMode button').forEach(b=>{b.classList.toggle('on',b.dataset.v===fFr);b.onclick=()=>{fFr=b.dataset.v;drawSharing()}});
   const fr=SOC.friends.map(memberById).filter(Boolean);
-  const pick=$('fFrPick');pick.hidden=fFr!=='pick';
+  const pick=$('fFrPick');pick.hidden=!perHabit||fFr!=='pick';
   pick.innerHTML=fr.length?fr.map(m=>`<button type="button" data-id="${m.id}" class="${fFrIds.includes(m.id)?'sel':''}">${avHTML(m)}<span>${esc(m.name)}</span></button>`).join(''):'<p class="formnote">No friends yet.</p>';
   pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;fFrIds=fFrIds.includes(id)?fFrIds.filter(x=>x!==id):[...fFrIds,id];drawSharing()});
   const names=fFr==='all'?'All your friends see it':fFr==='none'?'Friends only see your total score':fFrIds.length?fFrIds.map(id=>memberById(id)?.name).filter(Boolean).join(', ')+' can see it':'Tap the friends who can see it';
