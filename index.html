@@ -514,11 +514,8 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <div class="days" id="fDays"></div>
     <div class="quick"><button data-q="all">Every day</button><button data-q="wk">Weekdays</button><button data-q="we">Weekends</button></div>
     <div class="errmsg" id="dayErr"></div>
-    <label>Share with</label>
+    <label>Share with groups</label>
     <div class="sharebox">
-      <div class="sharerow"><span class="sicon">🤝</span><div class="info"><b>Friends</b><span id="fFrNote"></span></div>
-        <div class="seg segsm" id="fFrMode"><button type="button" data-v="all">All</button><button type="button" data-v="pick">Choose</button><button type="button" data-v="none">None</button></div></div>
-      <div class="frpick" id="fFrPick"></div>
       <div id="fGrpRows"></div>
     </div>
     <button class="switch on" id="fShare" hidden aria-hidden="true"></button>
@@ -632,8 +629,7 @@ const H=id=>S.habits.find(h=>h.id===id);
 const DEFAULT_GOAL='Personal';
 const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
 /* goal settings: order, emoji, collapsed on Today (kept in S.goalMeta) */
-/* sharing: h.friends = 'all' | 'none' | [friend ids]; h.groups = [group ids] (missing = every group, as before) */
-const frMode=h=>Array.isArray(h.friends)?'pick':(h.friends||(h.shared===false?'none':'all'));
+/* sharing: h.groups = [group ids] (missing = every group, as before). Friends: per goal, see S.goalMeta */
 const inGroup=(h,gid)=>!Array.isArray(h.groups)||h.groups.includes(gid);
 const goalMeta=()=>S.goalMeta||(S.goalMeta={order:[],meta:{}});
 const gset=n=>goalMeta().meta[n]||{};
@@ -858,9 +854,7 @@ function renderMemberGoals(m){
     box.appendChild(c);
   });
   const others=m.habits.filter(h=>!inGoal.has(h[1].toLowerCase()));
-  if(others.length&&window.SHARE_PER_HABIT){const c=document.createElement('div');
-    c.innerHTML=`<div class="goalhead fhead2"><div class="goalrow"><span class="gname">Other habits</span></div></div>${others.map((h,j)=>row(h,j,97).html).join('')}`;box.appendChild(c)}
-  const hidden=(m.priv||0)+(window.SHARE_PER_HABIT?0:others.length);
+  const hidden=(m.priv||0)+others.length;
   if(hidden){const n=document.createElement('p');n.className='meta';n.style.marginTop='6px';n.textContent=`🔒 ${hidden} other habit${hidden>1?'s':''}: count toward ${m.name}'s score, not shared with you.`;box.appendChild(n)}
   // the old separate list is replaced by the goal-grouped one
   $('mHabits').innerHTML='';$('mPrivate').textContent='';$('mHabits').previousElementSibling.hidden=true;
@@ -936,7 +930,7 @@ function renderHabits(){
   ex.innerHTML=S.habits.length?'':'<div class="empty">No habits yet. Tap “＋ New” to add one.</div>';
   S.habits.forEach(h=>{
     const b=document.createElement('button');b.className='habit';
-    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">🎯 ${esc(goalOf(h))} · ${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${frMode(h)==='none'?' · 🔒 Friends: none':frMode(h)==='pick'?` · 🤝 ${h.friends.length} friend${h.friends.length===1?'':'s'}`:''}${Array.isArray(h.groups)&&SOC.groups.length?` · 👥 ${h.groups.filter(id=>SOC.groups.some(g=>g.id===id)).length}/${SOC.groups.length} groups`:''}</div></div><span class="edit">Edit</span>`;
+    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">🎯 ${esc(goalOf(h))} · ${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${Array.isArray(h.groups)&&SOC.groups.length?` · 👥 ${h.groups.filter(id=>SOC.groups.some(g=>g.id===id)).length}/${SOC.groups.length} groups`:''}</div></div><span class="edit">Edit</span>`;
     b.onclick=()=>openSheet(h);ex.appendChild(b);
   });
 }
@@ -963,27 +957,20 @@ function openSheet(h){
   fEmoji=h?h.emoji:EMO[Math.floor(Math.random()*EMO.length)];
   fDaysSel=h?[...h.days]:[0,1,2,3,4,5,6];
   setPts(h?h.points:10);drawEmo();drawDays();fShared=h?h.shared!==false:true;drawShare();
-  fFr=h?frMode(h):'all';fFrIds=h&&Array.isArray(h.friends)?[...h.friends]:[];
   fGrp=h&&Array.isArray(h.groups)?[...h.groups]:SOC.groups.map(g=>g.id);drawSharing();
   $('fGoal').value=h?goalOf(h):(lastGoalUsed||DEFAULT_GOAL);drawGoalChips();
   $('sheet').scrollTop=0;
   $('sheet').classList.add('open');$('shade').classList.add('open');
   if(!h)setTimeout(()=>$('fName').focus(),250);
 }
-let lastGoalUsed=null,fFr='all',fFrIds=[],fGrp=[];
+let lastGoalUsed=null,fGrp=[];
+/* habit form "Share with groups": one switch per group (on = that group sees it and it counts on its leaderboard).
+   Friends see habits through the goals you share with them (Edit goal → Share with friends). */
 function drawSharing(){
-  const perHabit=!!window.SHARE_PER_HABIT;$('fFrMode').closest('.sharerow').hidden=!perHabit;$('fFrPick').hidden=true;
-  document.querySelectorAll('#fFrMode button').forEach(b=>{b.classList.toggle('on',b.dataset.v===fFr);b.onclick=()=>{fFr=b.dataset.v;drawSharing()}});
-  const fr=SOC.friends.map(memberById).filter(Boolean);
-  const pick=$('fFrPick');pick.hidden=!perHabit||fFr!=='pick';
-  pick.innerHTML=fr.length?fr.map(m=>`<button type="button" data-id="${m.id}" class="${fFrIds.includes(m.id)?'sel':''}">${avHTML(m)}<span>${esc(m.name)}</span></button>`).join(''):'<p class="formnote">No friends yet.</p>';
-  pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;fFrIds=fFrIds.includes(id)?fFrIds.filter(x=>x!==id):[...fFrIds,id];drawSharing()});
-  const names=fFr==='all'?'All your friends see it':fFr==='none'?'Friends only see your total score':fFrIds.length?fFrIds.map(id=>memberById(id)?.name).filter(Boolean).join(', ')+' can see it':'Tap the friends who can see it';
-  $('fFrNote').textContent=names;
   $('fGrpRows').innerHTML=SOC.groups.length?SOC.groups.map(g=>{const on=fGrp.includes(g.id);return `<div class="sharerow"><span class="sicon">👥</span><div class="info"><b>${esc(g.name)}</b><span>${on?'Sees it and it counts on the leaderboard':'Hidden, and not counted'}</span></div><button type="button" class="switch${on?' on':''}" data-gid="${g.id}" role="switch" aria-checked="${on}" aria-label="${esc(g.name)}"></button></div>`}).join(''):'<p class="formnote">Join a group to choose which of its leaderboards this habit counts for.</p>';
   $('fGrpRows').querySelectorAll('.switch').forEach(b=>b.onclick=()=>{const id=b.dataset.gid;fGrp=fGrp.includes(id)?fGrp.filter(x=>x!==id):[...fGrp,id];drawSharing()});
 }
-const formSharing=()=>({friends:fFr==='pick'?[...fFrIds]:fFr,groups:[...fGrp],shared:fFr!=='none'||fGrp.length>0});
+const formSharing=()=>({groups:[...fGrp],shared:fGrp.length>0});
 function drawGoalChips(){
   const all=allGoals();
   const cur=$('fGoal').value.trim()||DEFAULT_GOAL;
@@ -1522,7 +1509,7 @@ toggle=function(h,d){
   queue(was?{op:'untick',date:key(d),habitId:h.id}:{op:'tick',date:key(d),habitId:h.id,points:h.points});
 };
 window.goalRenamed=changed=>{if(changed.length)queue(...changed.map(habitOp))};
-const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h),friends:frMode(h)==='pick'?h.friends:frMode(h),groups:h.groups}});
+const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h),groups:h.groups}});
 $('fSave').onclick=()=>{
   const name=$('fName').value.trim();let ok=true;
   if(!name){$('fName').classList.add('err');$('nameErr').textContent='Give your habit a name.';ok=false}
