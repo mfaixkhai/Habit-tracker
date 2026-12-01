@@ -308,6 +308,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .frpick button .av{width:24px;height:24px;font-size:11px}
 .frpick button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
 .gcount{font-size:12px;color:var(--muted);margin:10px 2px 0}
+.goalsel{max-width:55%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;font:600 14px inherit;font-family:inherit}
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
@@ -374,7 +375,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 
   <!-- DATA -->
   <section class="screen" id="data">
-    <h1>Data</h1>
+    <div class="toprow"><h1>Data</h1><select id="dGoal" class="goalsel" aria-label="Show goal"></select></div>
     <div class="seg" id="range">
       <button data-r="7">7 days</button><button data-r="30" class="on">30 days</button><button data-r="90">90 days</button>
     </div>
@@ -384,7 +385,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
       <div class="tile"><span>Total</span><b class="num" id="tTot">0</b></div>
     </div>
     <div class="chart" id="chartBox">
-      <h3>Daily score</h3>
+      <h3 id="dTitle2">Daily score</h3>
       <p>Points from completed habits, per day. Drag across to inspect.</p>
       <svg id="chart" viewBox="0 0 340 200" role="img" aria-label="Line chart of daily score"></svg>
       <div class="tip" id="tip"></div>
@@ -764,8 +765,17 @@ $('mNext').onclick=()=>{if(!$('mNext').disabled){mView=new Date(mView.getFullYea
 let range=30;
 const svg=$('chart'),tip=$('tip'),box=$('chartBox');
 const W=340,HH=200,L=30,R=10,T=12,B=24;
+let dGoal='';   // '' = all goals
+$('dGoal').onchange=e=>{dGoal=e.target.value;renderData()};
 function renderData(){
-  const data=[];for(let i=range-1;i>=0;i--){const d=addDays(TODAY,-i);data.push({d,v:scoreOf(d),mx:maxOf(d)})}
+  const goals=goalsOf(S.habits);if(dGoal&&!goals.includes(dGoal))dGoal='';
+  $('dGoal').innerHTML=`<option value="">🎯 All goals</option>`+goals.map(g=>`<option value="${esc(g)}"${g===dGoal?' selected':''}>${goalEmoji(g)} ${esc(g)}</option>`).join('');
+  $('dGoal').hidden=goals.length<2;
+  const inG=h=>!dGoal||goalOf(h)===dGoal;
+  const gScore=d=>{const e=S.log[key(d)]||{};return Object.entries(e).reduce((a,[id,p])=>{const h=H(id);return a+(h&&inG(h)?p:0)},0)};
+  const gMax=d=>S.habits.filter(h=>sched(h,d)&&inG(h)).reduce((a,h)=>a+h.points,0);
+  const data=[];for(let i=range-1;i>=0;i--){const d=addDays(TODAY,-i);data.push({d,v:gScore(d),mx:gMax(d)})}
+  $('dTitle2').textContent=dGoal?`${goalEmoji(dGoal)} ${dGoal}: daily points`:'Daily score';
   const vals=data.map(x=>x.v),li=data.length-1;
   const top=Math.max(20,...vals,...data.map(x=>x.mx));
   const yMax=Math.ceil(top/20)*20, step=yMax>100?40:20;
@@ -804,8 +814,8 @@ function renderData(){
   $('tAvg').textContent=Math.round(avg);
   $('tBest').textContent=Math.max(...vals);
   $('tTot').textContent=vals.reduce((a,b)=>a+b,0).toLocaleString();
-  $('brkLabel').textContent=`Points by habit · last ${range} days`;
-  const rows=S.habits.map(h=>{let v=0,n=0;data.forEach(p=>{const e=S.log[key(p.d)];if(e&&e[h.id]){v+=e[h.id];n++}});return{h,v,n}}).sort((a,b)=>b.v-a.v);
+  $('brkLabel').textContent=`Points by habit${dGoal?' · '+dGoal:''} · last ${range} days`;
+  const rows=S.habits.filter(inG).map(h=>{let v=0,n=0;data.forEach(p=>{const e=S.log[key(p.d)];if(e&&e[h.id]){v+=e[h.id];n++}});return{h,v,n}}).sort((a,b)=>b.v-a.v);
   $('brk').innerHTML=rows.length?rows.map(({h,v,n})=>`<div class="brow"><span>${h.emoji}</span><span class="bname">${esc(h.name)}<br><span class="meta">${lvl(h.points)} · ${h.points} pts each</span></span><span class="meta num">${n}×</span><span class="bval num">${v}</span></div>`).join(''):'<div class="empty">No habits yet.</div>';
 }
 document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
