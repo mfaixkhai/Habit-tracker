@@ -285,7 +285,12 @@ input.pin{letter-spacing:.6em;text-align:center;font-weight:700;font-size:20px}
 .savecheck span{flex:1}
 input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 #oCodeIn::placeholder,#fCode::placeholder,#jcIn::placeholder{text-transform:none;letter-spacing:normal}
-.goalhead{margin:16px 0 8px}
+.goalhead{display:block;width:100%;text-align:left;background:none;border:none;padding:0;margin:16px 0 8px;cursor:pointer}
+.goalhead .caret{display:inline-block;width:12px;color:var(--muted);font-size:12px}
+.gbar{position:relative}
+.gbar i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55;border-radius:2px;z-index:1}
+.gtarget{font-size:12px;color:var(--muted);margin-top:4px}
+.goalhead.collapsed{margin-bottom:12px}
 .goalhead:first-child{margin-top:0}
 .goalrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .gname{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -426,6 +431,9 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 
     <div class="secthead"><p class="section-label" id="grLabel">Groups</p><button class="mini-btn" id="grCreate">＋ Create</button></div>
     <div id="grList"></div>
+
+    <p class="section-label">My goals · tap to edit</p>
+    <div id="goalList"></div>
 
     <div class="secthead"><p class="section-label">My habits · tap to edit</p><button class="mini-btn" id="newBtn">＋ New</button></div>
     <div id="existing"></div>
@@ -597,7 +605,13 @@ const H=id=>S.habits.find(h=>h.id===id);
 /* goals: each habit belongs to one goal (a name). Habits without one are in "Personal". */
 const DEFAULT_GOAL='Personal';
 const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
-const goalsOf=list=>[...new Set(list.map(goalOf))];
+/* goal settings: order, emoji, daily target, collapsed on Today (kept in S.goalMeta) */
+const goalMeta=()=>S.goalMeta||(S.goalMeta={order:[],meta:{}});
+const gset=n=>goalMeta().meta[n]||{};
+const goalEmoji=n=>gset(n).emoji||'🎯';
+const goalsOf=list=>{const names=[...new Set(list.map(goalOf))],ord=goalMeta().order,at=n=>{const i=ord.indexOf(n);return i<0?1e9:i};
+  return names.sort((a,b)=>at(a)-at(b))};   // stable: goals not ordered yet keep first-use order
+const allGoals=()=>{const g=goalsOf(S.habits);if(!g.includes(DEFAULT_GOAL))g.push(DEFAULT_GOAL);return g};
 const sched=(h,d)=>h.days.includes(d.getDay())&&key(d)>=h.created;
 const isDone=(h,d)=>!!(S.log[key(d)]&&S.log[key(d)][h.id]!=null);
 function toggle(h,d){
@@ -665,10 +679,15 @@ function renderToday(){
     if(showHeads&&g!==lastGoal){
       lastGoal=g;
       const inG=on.filter(x=>goalOf(x)===g),gs=inG.filter(x=>isDone(x,view)).reduce((a,x)=>a+(S.log[vk][x.id]||0),0),gm=inG.reduce((a,x)=>a+x.points,0);
-      const head=document.createElement('div');head.className='goalhead';
-      head.innerHTML=`<div class="goalrow"><span class="gname">🎯 ${esc(g)}</span><span class="gsc num">${gs} / ${gm}</span></div><div class="gbar"><span style="width:${gm?gs/gm*100:0}%"></span></div>`;
+      const st0=gset(g),tgt=+st0.target||0,hit=tgt&&gs>=tgt,col=!!st0.collapsed;
+      const head=document.createElement('button');head.className='goalhead'+(col?' collapsed':'');head.dataset.goal=g;
+      head.innerHTML=`<div class="goalrow"><span class="gname"><span class="caret">${col?'▸':'▾'}</span> ${goalEmoji(g)} ${esc(g)}</span><span class="gsc num">${hit?'✅ ':''}${gs} / ${gm}</span></div>
+        <div class="gbar">${tgt&&gm?`<i style="left:${Math.min(100,tgt/gm*100)}%"></i>`:''}<span style="width:${gm?gs/gm*100:0}%"></span></div>
+        ${tgt?`<div class="gtarget">${hit?'Target reached':`Target ${tgt} pts · ${tgt-gs} to go`}</div>`:''}${col?`<div class="gtarget">${inG.length} habit${inG.length>1?'s':''} hidden · tap to show</div>`:''}`;
+      head.onclick=()=>{const m=goalMeta().meta;(m[g]??={}).collapsed=!col;save();renderToday()};
       list.appendChild(head);
     }
+    if(showHeads&&gset(g).collapsed)return;
     const done=isDone(h,view),st=streak(h);
     const b=document.createElement('button');
     b.className='habit'+(done?' done':'');
@@ -774,7 +793,52 @@ document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#range button').forEach(x=>x.classList.remove('on'));b.classList.add('on');range=+b.dataset.r;renderData()});
 
 /* ================= HABITS ================= */
+function renderGoals(){
+  const box=$('goalList');if(!box)return;box.innerHTML='';
+  const goals=allGoals();
+  goals.forEach((g,i)=>{const n=S.habits.filter(h=>goalOf(h)===g).length,t=+gset(g).target||0;
+    const b=document.createElement('button');b.className='prow';
+    b.innerHTML=`<span style="font-size:22px">${goalEmoji(g)}</span><span class="info"><b>${esc(g)}</b><br><span class="meta">${n} habit${n===1?'':'s'}${t?` · target ${t} pts/day`:''}${gset(g).collapsed?' · collapsed on Today':''}</span></span><span class="chev">✎</span>`;
+    b.onclick=()=>openGoal(g);box.appendChild(b)});
+}
+const GOAL_EMO=['🎯','💪','🏋️','🔥','🌙','☀️','🙏','📖','💧','🍎','🥗','😴','🧠','💰','🎨','❤️'];
+function openGoal(g){
+  let emo=goalEmoji(g);
+  const goals=allGoals(),i=goals.indexOf(g),t=+gset(g).target||0,max=S.habits.filter(h=>goalOf(h)===g).reduce((a,h)=>a+h.points,0);
+  openP('Edit goal',`<label for="gName2">Name</label><input type="text" id="gName2" maxlength="30" value="${esc(g)}"><div class="errmsg" id="gErr2"></div>
+    <label>Emoji</label><div class="emojis" id="gEmo">${GOAL_EMO.map(e=>`<button type="button" class="${e===emo?'sel':''}">${e}</button>`).join('')}</div>
+    <label for="gTarget">Daily target (points)</label>
+    <div class="ptsrow"><input type="number" id="gTarget" min="0" max="999" inputmode="numeric" value="${t||''}" placeholder="none"><span>of up to ${max} pts a day. Empty = no target.</span></div>
+    <label>Order on Today</label>
+    <div class="levels" style="grid-template-columns:1fr 1fr"><button type="button" id="gUp" ${i<=0?'disabled':''}>↑ Move up</button><button type="button" id="gDown" ${i>=goals.length-1?'disabled':''}>↓ Move down</button></div>
+    <button class="save" id="gSave">Save</button>
+    ${g===DEFAULT_GOAL?'<p class="formnote">Personal is where habits without a goal go, so it can\'t be deleted.</p>':'<button class="del" id="gDel">Delete goal</button>'}`,
+  r=>{
+    r.querySelectorAll('#gEmo button').forEach(b=>b.onclick=()=>{emo=b.textContent;r.querySelectorAll('#gEmo button').forEach(x=>x.classList.toggle('sel',x===b))});
+    const move=d=>{const ord=allGoals();const j=ord.indexOf(g);[ord[j],ord[j+d]]=[ord[j+d],ord[j]];goalMeta().order=ord;save();renderAll();closeP();openGoal(g);toast(d<0?'Moved up':'Moved down')};
+    $('gUp').onclick=()=>move(-1);$('gDown').onclick=()=>move(1);
+    $('gSave').onclick=()=>{
+      const name=$('gName2').value.replace(/\s+/g,' ').trim().slice(0,30);
+      if(!name)return fieldErr('gErr2','Give the goal a name.');
+      if(name!==g&&allGoals().some(x=>x.toLowerCase()===name.toLowerCase()))return fieldErr('gErr2','You already have a goal with that name.');
+      const meta=goalMeta(),old=meta.meta[g]||{};
+      meta.meta[name]=Object.assign({},old,{emoji:emo,target:Math.max(0,Math.round(+$('gTarget').value||0))});
+      if(name!==g){
+        delete meta.meta[g];meta.order=allGoals().map(x=>x===g?name:x);
+        const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=name);
+        if(typeof goalRenamed==='function')goalRenamed(changed);   // live mode sends the habits to the Sheet
+      }
+      save();closeP();renderAll();toast(name!==g?`Renamed to ${name}`:'Goal saved')};
+    if($('gDel'))$('gDel').onclick=()=>{const n=S.habits.filter(h=>goalOf(h)===g).length;
+      confirmBox(`Delete goal “${g}”?`,`Its ${n} habit${n===1?'':'s'} move to Personal. No habits or ticks are deleted.`,'Delete goal',()=>{
+        const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=DEFAULT_GOAL);
+        const meta=goalMeta();delete meta.meta[g];meta.order=meta.order.filter(x=>x!==g);
+        if(typeof goalRenamed==='function')goalRenamed(changed);
+        save();closeP();renderAll();toast('Goal deleted · habits moved to Personal')})};
+  });
+}
 function renderHabits(){
+  renderGoals();
   const ex=$('existing');
   ex.innerHTML=S.habits.length?'':'<div class="empty">No habits yet. Tap “＋ New” to add one.</div>';
   S.habits.forEach(h=>{
@@ -813,9 +877,9 @@ function openSheet(h){
 }
 let lastGoalUsed=null;
 function drawGoalChips(){
-  const all=goalsOf(S.habits);if(!all.includes(DEFAULT_GOAL))all.push(DEFAULT_GOAL);
+  const all=allGoals();
   const cur=$('fGoal').value.trim()||DEFAULT_GOAL;
-  $('fGoals').innerHTML=all.map(g=>`<button type="button" class="${g===cur?'sel':''}">🎯 ${esc(g)}</button>`).join('');
+  $('fGoals').innerHTML=all.map(g=>`<button type="button" class="${g===cur?'sel':''}">${goalEmoji(g)} ${esc(g)}</button>`).join('');
   $('fGoals').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('fGoal').value=all[i];drawGoalChips()});
 }
 $('fGoal').oninput=drawGoalChips;
@@ -1310,7 +1374,7 @@ function applyState(st){
   if(!SOC.groups.some(g=>g.id===SOC.active))SOC.active=SOC.groups[0]?.id||null;
   const prevGoal=Object.fromEntries(S.habits.map(h=>[h.id,h.goal]));
   st.habits.forEach(h=>{if(!('goal' in h)&&prevGoal[h.id])h.goal=prevGoal[h.id]});   // older Sheet script: keep goals from this phone
-  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // changes not sent yet stay on top
+  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // S.goalMeta (order, emoji, target) stays on this phone   // changes not sent yet stay on top
   setPeople(st.people);saveSoc();save();renderAll();
 }
 let refreshing=false;
@@ -1340,6 +1404,7 @@ toggle=function(h,d){
   const was=isDone(h,d);_toggle(h,d);
   queue(was?{op:'untick',date:key(d),habitId:h.id}:{op:'tick',date:key(d),habitId:h.id,points:h.points});
 };
+window.goalRenamed=changed=>{if(changed.length)queue(...changed.map(habitOp))};
 const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h)}});
 $('fSave').onclick=()=>{
   const name=$('fName').value.trim();let ok=true;
