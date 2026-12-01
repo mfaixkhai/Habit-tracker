@@ -50,6 +50,11 @@ Built and approved in a side-panel demo; saved on the branch. Works in the app t
 - A friend sees: your daily-score graph (all habits, as now) + the goals shared with them and those goals' habits. Habits in goals not shared with them are hidden, but their points still count in the graph total (like private habits today).
 - In a friend's detail sheet, **one list grouped by goal** (no separate "Shared habits" list, so no habit appears twice): a heading per goal they share with you (progress + ＋ Use this goal), each habit with ✓/○ and 🔥 streak; "🔒 N private habits" for the rest.
 
+**Chosen: Demo 1 ("share by goal only").** The code supports both designs through `window.SHARE_PER_HABIT` (unset = Demo 1); when finishing the branch, **remove the per-habit Friends row and the `SHARE_PER_HABIT` switch**, keeping Demo 1's behaviour. Also built for Demo 1:
+- In a friend's details, each shared goal is a card with **today's score, a 7-day line graph of that goal's daily points (dashed average, "avg N pts/day")** and ＋ Use this goal, followed by its habits.
+- When a friend shares **more than one goal**, tapping a goal card's heading **folds** it ("3 habits hidden · avg N pts/day · tap to show"); with one goal there's no fold. Folding is remembered only while the sheet is open.
+- Real friends' per-goal daily points must come from `state` (the demo makes them up).
+
 **Left to finish this branch** (one `Code.gs` update so the owner redeploys once):
 1. Store in the Sheet: `goalMeta` per member (order, emoji, share), and per habit `friends` and `groups`. `state` must only reveal a habit/goal to a friend allowed by those settings, and group scores must count only habits switched on for that group. Real friends' shared goals come from `state` (demo uses sample `goals` on MEMBERS).
 2. Include to-do #2 (pictures) and #3 (add friend from a group) in the same `Code.gs` update.

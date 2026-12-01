@@ -310,6 +310,10 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .gcount{font-size:12px;color:var(--muted);margin:10px 2px 0}
 .goalsel{max-width:55%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;font:600 14px inherit;font-family:inherit}
 .fhead2{cursor:default;margin-top:14px}
+.fgoal2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;margin:12px 0 8px}
+.fgtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;background:none;border:none;padding:0;text-align:left;cursor:pointer}
+.fgtop:disabled{cursor:default;opacity:1}
+.fgoal2 .fchart{height:70px}
 .fgoal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
 .fgoal .fgh{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:13px;color:var(--muted)}
 .fgoal .fgh .d{color:var(--ink)}
@@ -828,6 +832,7 @@ document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
 
 /* ================= HABITS ================= */
 /* B: a friend's shared goals; "Use this goal" copies its habits into your own goal of the same name */
+const fgFolded=new Set();   // friend goals folded in their details (this visit only)
 function renderMemberGoals(m){
   const box=$('mGoals');box.innerHTML='';
   $('mHabits').previousElementSibling.hidden=false;
@@ -837,13 +842,19 @@ function renderMemberGoals(m){
     return {done,pts:h[2],html:`<div class="habit${done?' done':''}"><div class="emoji">${h[0]}</div><div class="info"><div class="name">${esc(h[1])}</div><div class="meta">${st?'🔥 '+st+' day streak':'No streak yet'}</div></div><span class="pts">${done?'+':''}${h[2]} pts</span><div class="check">✓</div></div>`}};
   box.innerHTML='<p class="section-label">'+esc(m.name)+'\'s habits today</p>';
   const inGoal=new Set(m.goals.flatMap(g=>g.habits.map(h=>h[1].toLowerCase())));
+  const canFold=m.goals.length>1;
   m.goals.forEach((g,gi)=>{
     const rows=g.habits.map((h,j)=>row(h,j,gi*31)),sc=rows.reduce((a,r)=>a+(r.done?r.pts:0),0),mx=rows.reduce((a,r)=>a+r.pts,0);
-    const c=document.createElement('div');
-    c.innerHTML=`<div class="goalhead fhead2"><div class="goalrow"><span class="gname">${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx}</span></div>
-      <div class="gbar"><span style="width:${mx?sc/mx*100:0}%"></span></div>
-      <button class="mini-btn" type="button" style="margin-top:8px">＋ Use this goal</button></div>${rows.map(r=>r.html).join('')}`;
-    c.querySelector('button').onclick=()=>useGoal(m,g);
+    // last 7 days of this goal's points (today = live score); real friends' numbers come from the Sheet
+    const series=[];for(let i=6;i>=0;i--){const d=addDays(TODAY,-i);series.push({d,v:i===0?sc:Math.round(mx*Math.min(1,prnd(i*19+gi*41+(+m.id.slice(1))*7)*.6+(m.rate||.6)*.55)/5)*5})}
+    const avg=Math.round(series.reduce((a,p)=>a+p.v,0)/7),fk=m.id+'|'+g.name,folded=canFold&&fgFolded.has(fk);
+    const c=document.createElement('div');c.className='fgoalblock';
+    c.innerHTML=`<div class="fgoal2"><button type="button" class="fgtop"${canFold?'':' disabled'}><span class="gname">${canFold?`<span class="caret">${folded?'▸':'▾'}</span> `:''}${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx} today</span></button>
+      ${folded?`<div class="gtarget">${rows.length} habits hidden · avg ${avg} pts/day · tap to show</div>`:`
+      ${miniChart(series,Math.max(10,Math.ceil(mx/10)*10))}<div class="faxis"><span>${fmt(series[0].d,{weekday:'short'})}</span><span>avg ${avg} pts/day</span><span>${fmt(series[6].d,{weekday:'short'})}</span></div>
+      <button class="mini-btn" type="button" data-use style="margin-top:8px">＋ Use this goal</button>`}</div>${folded?'':rows.map(r=>r.html).join('')}`;
+    if(canFold)c.querySelector('.fgtop').onclick=()=>{fgFolded.has(fk)?fgFolded.delete(fk):fgFolded.add(fk);renderMemberGoals(m)};
+    const u=c.querySelector('[data-use]');if(u)u.onclick=()=>useGoal(m,g);
     box.appendChild(c);
   });
   const others=m.habits.filter(h=>!inGoal.has(h[1].toLowerCase()));
@@ -1020,7 +1031,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 /* ================= GROUP (sample members) ================= */
 const MEMBERS=[
   {id:'m1',name:'Aina',color:'#7c5cd6',rate:.78,max:50,habits:[['🧘','Baca Waqiah',10],['💧','Minum air 8 gelas',5],['🏃','Jogging 20 min',20],['📖','Mengaji',10]],priv:1,
-   goals:[{name:'Size S',emoji:'💪',habits:[['🏋️','Kettlebell',20],['🏃','Jogging 20 min',20],['💧','Minum air 3L',10]]}]},
+   goals:[{name:'Size S',emoji:'💪',habits:[['🏋️','Kettlebell',20],['🏃','Jogging 20 min',20],['💧','Minum air 3L',10]]},
+          {name:'Subuh',emoji:'🌙',habits:[['☀️','Bangun sebelum azan',10],['🧘','Baca Waqiah',10],['📖','Mengaji',10]]}]},
   {id:'m2',name:'Hafiz',color:'#2f7fd1',rate:.62,max:55,habits:[['🏋️','Gym',20],['📵','No phone lepas 11pm',15],['📖','Baca buku',10]],priv:2,
    goals:[{name:'Gym bulk',emoji:'🏋️',habits:[['🏋️','Gym',20],['🥤','Mass gainer',10],['😴','Tidur 8 jam',10]]}]},
   {id:'m3',name:'Siti',color:'#d1477a',rate:.85,max:40,habits:[['🙏','Solat awal waktu',20],['💧','Minum air',5],['🥗','Makan sayur',10],['✍️','Journal',5]],priv:0,
