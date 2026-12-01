@@ -2,6 +2,22 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.8.1 — 2026-12-01
+
+### Added
+- **＋ Create** in Profile → My goals: make a goal before it has habits (name, emoji, share with friends, and which habits go in it).
+- **Habits in this goal** in the goal sheet: switch habits into the goal; switching one off sends it back to Personal. **＋ New habit in this goal** opens the habit form with the goal already picked.
+- 1 test (60 in total).
+
+### Changed
+- The habit form picks a goal from chips only (no typing); new goals are made in My goals → Create.
+- New goals appear before Personal.
+
+### Removed
+- "Order on Today" (↑ Move up / ↓ Move down) in the goal sheet.
+
+No Google Sheet change: no redeploy needed.
+
 ## 0.8.0 — 2026-12-01
 
 Manage goals, share goals with friends, choose which groups each habit counts for, pictures, and a weekly backup.

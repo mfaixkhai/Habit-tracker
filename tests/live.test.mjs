@@ -232,7 +232,10 @@ test('Live: goals are saved in the Sheet and come back after reopening', async (
   const p = await phone(b);
   await signUp(p, 'Faiq');
   await tab(p, 'profile'); await p.click('#newBtn'); await p.waitForTimeout(300);
-  await p.fill('#fName', 'Kettlebell'); await p.fill('#fGoal', 'Size S'); await p.click('#fSave');
+  await p.click('#sheet #fClose'); await p.waitForTimeout(300);
+  await p.click('#goalNew'); await p.waitForTimeout(300); await p.fill('#gName2', 'Size S'); await p.click('#gSave'); await p.waitForTimeout(300);
+  await p.click('#newBtn'); await p.waitForTimeout(300);
+  await p.fill('#fName', 'Kettlebell'); await p.locator('#fGoals button', { hasText: 'Size S' }).click(); await p.click('#fSave');
   await until(() => rows(b, 'Habits').length === 1 && rows(b, 'Habits')[0][8] === 'Size S');
   await p.reload(); await tab(p, 'today');
   await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join().replace(/[▾▸]\s*/g, '') === '🎯 Size S');

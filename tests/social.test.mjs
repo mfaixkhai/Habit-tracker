@@ -188,7 +188,14 @@ test('Goals: Today groups habits by goal with each goal\'s score', async () => {
   const add = async (name, goal, pts) => {
     await tab('profile'); await page.click('#newBtn'); await page.waitForTimeout(300);
     await page.fill('#fName', name);
-    if (goal) await page.fill('#fGoal', goal), await page.dispatchEvent('#fGoal', 'input');
+    if (goal) {   // goals are made in My goals → Create, then picked as a chip in the habit form
+      if (!(await page.locator('#fGoals button', { hasText: goal }).count())) {
+        await page.click('#sheet #fClose'); await page.waitForTimeout(300);
+        await page.click('#goalNew'); await page.waitForTimeout(300); await page.fill('#gName2', goal); await page.click('#gSave'); await page.waitForTimeout(300);
+        await page.click('#newBtn'); await page.waitForTimeout(300); await page.fill('#fName', name);
+      }
+      await page.locator('#fGoals button', { hasText: goal }).click();
+    }
     await page.click('#fLevels button[data-p="' + pts + '"]');
     await page.click('#fSave'); await page.waitForTimeout(300);
   };
@@ -197,17 +204,17 @@ test('Goals: Today groups habits by goal with each goal\'s score', async () => {
   await add('Zikir 100x', 'Subuh', 5);
   await tab('today');
   const heads = await page.$$eval('.goalhead .gname', e => e.map(x => x.textContent.replace(/[▾▸]\s*/, '')));
-  assert.deepEqual(heads, ['🎯 Personal', '🎯 Size S', '🎯 Subuh'], 'one heading per goal, in the order goals were first used');
-  assert.match(await page.locator('.goalhead').nth(1).locator('.gsc').textContent(), /^0 \/ 30$/);
+  assert.deepEqual(heads, ['🎯 Size S', '🎯 Subuh', '🎯 Personal'], 'one heading per goal; goals you create come before Personal');
+  assert.match(await page.locator('.goalhead').nth(0).locator('.gsc').textContent(), /^0 \/ 30$/);
   // tick Kettlebell: Size S goes to 20 / 30
   await page.locator('#list .habit', { hasText: 'Kettlebell' }).click();
-  assert.match(await page.locator('.goalhead').nth(1).locator('.gsc').textContent(), /^20 \/ 30$/);
+  assert.match(await page.locator('.goalhead').nth(0).locator('.gsc').textContent(), /^20 \/ 30$/);
   // habits sit under their own goal heading
   const order = await page.$$eval('#list > *', e => e.map(x => x.classList.contains('goalhead') ? '#' + x.querySelector('.gname').textContent.replace(/[▾▸]\s*/, '').replace('🎯 ', '') : x.querySelector('.name').textContent));
-  assert.deepEqual(order.slice(order.indexOf('#Size S')), ['#Size S', 'Kettlebell', 'Minum air 3L', '#Subuh', 'Zikir 100x']);
+  assert.deepEqual(order.slice(order.indexOf('#Size S'), order.indexOf('#Personal')), ['#Size S', 'Kettlebell', 'Minum air 3L', '#Subuh', 'Zikir 100x']);
   // the form offers existing goals as chips; picking one fills the field
   await tab('profile'); await page.click('#newBtn'); await page.waitForTimeout(300);
-  assert.deepEqual(await page.$$eval('#fGoals button', e => e.map(x => x.textContent)), ['🎯 Personal', '🎯 Size S', '🎯 Subuh']);
+  assert.deepEqual(await page.$$eval('#fGoals button', e => e.map(x => x.textContent)), ['🎯 Size S', '🎯 Subuh', '🎯 Personal']);
   await page.locator('#fGoals button', { hasText: 'Subuh' }).click();
   assert.equal(await page.inputValue('#fGoal'), 'Subuh');
   noErrors();
@@ -222,9 +229,9 @@ test('Manage goals: rename, emoji, order, fold on Today, delete moves habits to 
   assert.equal(await heads(), '🎯 Size S | 🎯 Subuh');
   await tab('profile'); await page.locator('#goalList .prow', { hasText: 'Subuh' }).click(); await page.waitForTimeout(300);
   await page.fill('#gName2', 'Subuh Warrior'); await page.locator('#gEmo button', { hasText: '🌙' }).click(); await page.click('#gSave'); await page.waitForTimeout(300);
-  await page.locator('#goalList .prow', { hasText: 'Subuh Warrior' }).click(); await page.waitForTimeout(300); await page.click('#gUp'); await page.waitForTimeout(300); await page.click('#pClose'); await page.waitForTimeout(300);
   await tab('today');
-  assert.equal(await heads(), '🌙 Subuh Warrior | 🎯 Size S', 'renamed, new emoji, moved up');
+  assert.equal(await heads(), '🎯 Size S | 🌙 Subuh Warrior', 'renamed, new emoji');
+  assert.equal(await page.locator('#gUp').count(), 0, 'no Order on Today buttons');
   await page.locator('.goalhead', { hasText: 'Subuh Warrior' }).click();
   assert.equal(await page.locator('#list .habit', { hasText: 'Zikir' }).count(), 0, 'folded');
   await tab('profile'); await page.locator('#goalList .prow', { hasText: 'Size S' }).click(); await page.waitForTimeout(300);
@@ -267,4 +274,34 @@ test('Group name stays heading-sized (goal headings use their own style)', async
   await tab('group');
   const size = await page.$eval('#gNameBtn', e => parseFloat(getComputedStyle(e).fontSize));
   assert.ok(size >= 24, `group name is ${size}px`);
+});
+
+test('My goals: create a goal, then add and remove habits from inside the goal', async () => {
+  const H = (id, name) => ({ id, name, emoji: '✅', points: 10, days: [0, 1, 2, 3, 4, 5, 6], created: '2026-11-01', shared: true });
+  await open(signedIn());
+  await page.evaluate(h => localStorage.setItem('habit-proto-v1', JSON.stringify({ habits: h, log: {} })), [H('a', 'Kettlebell'), H('b', 'Minum air 3L'), H('c', 'Zikir')]);
+  await page.reload(); await tab('profile');
+  // create an empty goal: it shows in My goals and as a chip in the habit form
+  await page.click('#goalNew'); await page.waitForTimeout(300);
+  assert.match(await page.textContent('#pSheet h2'), /New goal/);
+  await page.click('#gSave'); assert.match(await page.textContent('#gErr2'), /name/);
+  await page.fill('#gName2', 'Size S'); await page.locator('#gEmo button', { hasText: '💪' }).click();
+  await page.click('#gHabits .switch[data-hid=a]'); await page.click('#gHabits .switch[data-hid=b]');
+  await page.click('#gSave'); await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => S.habits.map(h => (h.goal || 'Personal'))), ['Size S', 'Size S', 'Personal']);
+  assert.match(await page.locator('#goalList .prow', { hasText: 'Size S' }).textContent(), /2 habits/);
+  // edit: take one habit out (back to Personal), and "New habit in this goal" opens the form with the goal picked
+  await page.locator('#goalList .prow', { hasText: 'Size S' }).click(); await page.waitForTimeout(300);
+  await page.click('#gHabits .switch[data-hid=b]'); await page.click('#gSave'); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => S.habits[1].goal), 'Personal');
+  await page.locator('#goalList .prow', { hasText: 'Size S' }).click(); await page.waitForTimeout(300);
+  await page.click('#gAddNew'); await page.waitForTimeout(300);
+  assert.equal(await page.inputValue('#fGoal'), 'Size S');
+  assert.equal(await page.locator('#fGoals button.sel').textContent(), '💪 Size S');
+  assert.equal(await page.locator('input[type=text]#fGoal').count(), 0, 'goal is picked from chips, not typed');
+  // a new empty goal also appears in My goals
+  await page.click('#sheet #fClose'); await page.waitForTimeout(300);
+  await page.click('#goalNew'); await page.waitForTimeout(300); await page.fill('#gName2', 'Subuh'); await page.click('#gSave'); await page.waitForTimeout(300);
+  assert.match(await page.locator('#goalList .prow', { hasText: 'Subuh' }).textContent(), /0 habits/);
+  noErrors();
 });
