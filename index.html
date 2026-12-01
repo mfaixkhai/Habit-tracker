@@ -309,6 +309,9 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .frpick button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
 .gcount{font-size:12px;color:var(--muted);margin:10px 2px 0}
 .goalsel{max-width:55%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 12px;font:600 14px inherit;font-family:inherit}
+.fgoal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.fgoal .fgh{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:13px;color:var(--muted)}
+.fgoal .fgh .d{color:var(--ink)}
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
@@ -528,6 +531,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
       <div class="tile"><span>This week</span><b class="num" id="mWeek"></b></div>
       <div class="tile"><span>Rank</span><b class="num" id="mRank"></b></div>
     </div>
+    <div id="mGoals"></div>
     <p class="section-label">Shared habits</p>
     <div id="mHabits"></div>
     <p class="meta" id="mPrivate" style="margin-top:6px"></p>
@@ -662,7 +666,7 @@ function best(h){
 let tt;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1600)}
 let dlgCb=null;
-function confirmBox(title,msg,yes,cb){$('dlgT').textContent=title;$('dlgP').textContent=msg;$('dlgYes').textContent=yes;dlgCb=cb;
+function confirmBox(title,msg,yes,cb){$('dlgYes').classList.add('danger');$('dlgYes').style.background='';$('dlgYes').style.borderColor='';$('dlgT').textContent=title;$('dlgP').textContent=msg;$('dlgYes').textContent=yes;dlgCb=cb;
   $('dialog').classList.add('open');$('shade2').classList.add('open')}
 function closeDlg(){$('dialog').classList.remove('open');$('shade2').classList.remove('open')}
 $('dlgNo').onclick=closeDlg;$('shade2').onclick=closeDlg;
@@ -822,12 +826,39 @@ document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#range button').forEach(x=>x.classList.remove('on'));b.classList.add('on');range=+b.dataset.r;renderData()});
 
 /* ================= HABITS ================= */
+/* B: a friend's shared goals; "Use this goal" copies its habits into your own goal of the same name */
+function renderMemberGoals(m){
+  const box=$('mGoals');box.innerHTML='';
+  if(!m.goals||!m.goals.length||!SOC.friends.includes(m.id))return;
+  box.innerHTML='<p class="section-label">Goals '+esc(m.name)+' shares with you</p>';
+  m.goals.forEach((g,gi)=>{
+    const done=g.habits.map((h,j)=>prnd(j*11+gi*7+(+m.id.slice(1))*13)<(m.rate||.6)),sc=g.habits.reduce((a,h,j)=>a+(done[j]?h[2]:0),0),mx=g.habits.reduce((a,h)=>a+h[2],0);
+    const c=document.createElement('div');c.className='fgoal';
+    c.innerHTML=`<div class="goalrow"><span class="gname">${g.emoji} ${esc(g.name)}</span><span class="gsc num">${sc} / ${mx} today</span></div>
+      <div class="gbar"><span style="width:${mx?sc/mx*100:0}%"></span></div>
+      <div class="fgh">${g.habits.map((h,j)=>`<span class="${done[j]?'d':''}">${done[j]?'✓':'○'} ${h[0]} ${esc(h[1])} · ${h[2]}</span>`).join('')}</div>
+      <button class="mini-btn" type="button">＋ Use this goal</button>`;
+    c.querySelector('button').onclick=()=>useGoal(m,g);
+    box.appendChild(c);
+  });
+}
+function useGoal(m,g){
+  const mine=S.habits.filter(h=>goalOf(h)===g.name).map(h=>h.name.toLowerCase());
+  const add=g.habits.filter(h=>!mine.includes(h[1].toLowerCase()));
+  confirmBox(`Use “${g.name}”?`,add.length?`Adds ${add.length} habit${add.length>1?'s':''} to your goal ${g.emoji} ${g.name}: ${add.map(h=>h[1]).join(', ')}. You can change them after.`:`You already have all of ${g.name}'s habits.`,'Use this goal',()=>{
+    if(!add.length)return;
+    const meta=goalMeta();if(!meta.meta[g.name])meta.meta[g.name]={emoji:g.emoji};
+    const made=add.map((h,i)=>({id:'h'+Date.now()+i,name:h[1],emoji:h[0],points:h[2],days:[0,1,2,3,4,5,6],created:TK,goal:g.name,friends:'all',groups:SOC.groups.map(x=>x.id),shared:true}));
+    S.habits.push(...made);save();if(typeof goalRenamed==='function')goalRenamed(made);
+    closeMember();renderAll();toast(`${g.emoji} ${g.name} added · ${made.length} habit${made.length>1?'s':''}`)});
+  $('dlgYes').classList.remove('danger');$('dlgYes').style.background='var(--accent)';$('dlgYes').style.borderColor='var(--accent)';
+}
 function renderGoals(){
   const box=$('goalList');if(!box)return;box.innerHTML='';
   const goals=allGoals();
   goals.forEach((g,i)=>{const n=S.habits.filter(h=>goalOf(h)===g).length;
     const b=document.createElement('button');b.className='prow';
-    b.innerHTML=`<span style="font-size:22px">${goalEmoji(g)}</span><span class="info"><b>${esc(g)}</b><br><span class="meta">${n} habit${n===1?'':'s'}${gset(g).collapsed?' · collapsed on Today':''}</span></span><span class="chev">✎</span>`;
+    b.innerHTML=`<span style="font-size:22px">${goalEmoji(g)}</span><span class="info"><b>${esc(g)}</b><br><span class="meta">${n} habit${n===1?'':'s'}${(()=>{const sh=gset(g).share;return Array.isArray(sh)?` · 🤝 ${sh.length} friend${sh.length===1?'':'s'}`:sh==='all'?' · 🤝 all friends':''})()}${gset(g).collapsed?' · collapsed on Today':''}</span></span><span class="chev">✎</span>`;
     b.onclick=()=>openGoal(g);box.appendChild(b)});
 }
 const GOAL_EMO=['🎯','💪','🏋️','🔥','🌙','☀️','🙏','📖','💧','🍎','🥗','😴','🧠','💰','🎨','❤️'];
@@ -836,11 +867,23 @@ function openGoal(g){
   const goals=allGoals(),i=goals.indexOf(g);
   openP('Edit goal',`<label for="gName2">Name</label><input type="text" id="gName2" maxlength="30" value="${esc(g)}"><div class="errmsg" id="gErr2"></div>
     <label>Emoji</label><div class="emojis" id="gEmo">${GOAL_EMO.map(e=>`<button type="button" class="${e===emo?'sel':''}">${e}</button>`).join('')}</div>
+    <label>Share with friends</label>
+    <div class="sharebox"><div class="sharerow"><span class="sicon">🤝</span><div class="info"><b>Friends</b><span id="gShNote"></span></div>
+      <div class="seg segsm" id="gShMode"><button type="button" data-v="all">All</button><button type="button" data-v="pick">Choose</button><button type="button" data-v="none">None</button></div></div>
+      <div class="frpick" id="gShPick"></div></div>
     <label>Order on Today</label>
     <div class="levels" style="grid-template-columns:1fr 1fr"><button type="button" id="gUp" ${i<=0?'disabled':''}>↑ Move up</button><button type="button" id="gDown" ${i>=goals.length-1?'disabled':''}>↓ Move down</button></div>
     <button class="save" id="gSave">Save</button>
     ${g===DEFAULT_GOAL?'<p class="formnote">Personal is where habits without a goal go, so it can\'t be deleted.</p>':'<button class="del" id="gDel">Delete goal</button>'}`,
   r=>{
+    let shm=Array.isArray(gset(g).share)?'pick':(gset(g).share||'none'),shIds=Array.isArray(gset(g).share)?[...gset(g).share]:[];
+    const drawSh=()=>{
+      r.querySelectorAll('#gShMode button').forEach(b=>{b.classList.toggle('on',b.dataset.v===shm);b.onclick=()=>{shm=b.dataset.v;drawSh()}});
+      const fr=SOC.friends.map(memberById).filter(Boolean),pk=$('gShPick');pk.hidden=shm!=='pick';
+      pk.innerHTML=fr.length?fr.map(f=>`<button type="button" data-id="${f.id}" class="${shIds.includes(f.id)?'sel':''}">${avHTML(f)}<span>${esc(f.name)}</span></button>`).join(''):'<p class="formnote">No friends yet.</p>';
+      pk.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;shIds=shIds.includes(id)?shIds.filter(x=>x!==id):[...shIds,id];drawSh()});
+      $('gShNote').textContent=shm==='all'?'All your friends see this goal and its progress, and can use it':shm==='none'?'Only you see this goal':shIds.length?shIds.map(id=>memberById(id)?.name).filter(Boolean).join(', ')+' can see and use it':'Tap the friends who can see it';
+    };drawSh();
     r.querySelectorAll('#gEmo button').forEach(b=>b.onclick=()=>{emo=b.textContent;r.querySelectorAll('#gEmo button').forEach(x=>x.classList.toggle('sel',x===b))});
     const move=d=>{const ord=allGoals();const j=ord.indexOf(g);[ord[j],ord[j+d]]=[ord[j+d],ord[j]];goalMeta().order=ord;save();renderAll();closeP();openGoal(g);toast(d<0?'Moved up':'Moved down')};
     $('gUp').onclick=()=>move(-1);$('gDown').onclick=()=>move(1);
@@ -849,7 +892,7 @@ function openGoal(g){
       if(!name)return fieldErr('gErr2','Give the goal a name.');
       if(name!==g&&allGoals().some(x=>x.toLowerCase()===name.toLowerCase()))return fieldErr('gErr2','You already have a goal with that name.');
       const meta=goalMeta(),old=meta.meta[g]||{};
-      meta.meta[name]=Object.assign({},old,{emoji:emo});delete meta.meta[name].target;
+      meta.meta[name]=Object.assign({},old,{emoji:emo,share:shm==='pick'?shIds:shm});delete meta.meta[name].target;
       if(name!==g){
         delete meta.meta[g];meta.order=allGoals().map(x=>x===g?name:x);
         const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=name);
@@ -963,9 +1006,12 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 /* ================= GROUP (sample members) ================= */
 const MEMBERS=[
-  {id:'m1',name:'Aina',color:'#7c5cd6',rate:.78,max:50,habits:[['🧘','Baca Waqiah',10],['💧','Minum air 8 gelas',5],['🏃','Jogging 20 min',20],['📖','Mengaji',10]],priv:1},
-  {id:'m2',name:'Hafiz',color:'#2f7fd1',rate:.62,max:55,habits:[['🏋️','Gym',20],['📵','No phone lepas 11pm',15],['📖','Baca buku',10]],priv:2},
-  {id:'m3',name:'Siti',color:'#d1477a',rate:.85,max:40,habits:[['🙏','Solat awal waktu',20],['💧','Minum air',5],['🥗','Makan sayur',10],['✍️','Journal',5]],priv:0},
+  {id:'m1',name:'Aina',color:'#7c5cd6',rate:.78,max:50,habits:[['🧘','Baca Waqiah',10],['💧','Minum air 8 gelas',5],['🏃','Jogging 20 min',20],['📖','Mengaji',10]],priv:1,
+   goals:[{name:'Size S',emoji:'💪',habits:[['🏋️','Kettlebell',20],['🏃','Jogging 20 min',20],['💧','Minum air 3L',10]]}]},
+  {id:'m2',name:'Hafiz',color:'#2f7fd1',rate:.62,max:55,habits:[['🏋️','Gym',20],['📵','No phone lepas 11pm',15],['📖','Baca buku',10]],priv:2,
+   goals:[{name:'Gym bulk',emoji:'🏋️',habits:[['🏋️','Gym',20],['🥤','Mass gainer',10],['😴','Tidur 8 jam',10]]}]},
+  {id:'m3',name:'Siti',color:'#d1477a',rate:.85,max:40,habits:[['🙏','Solat awal waktu',20],['💧','Minum air',5],['🥗','Makan sayur',10],['✍️','Journal',5]],priv:0,
+   goals:[{name:'Subuh',emoji:'🌙',habits:[['☀️','Bangun sebelum azan',10],['🙏','Zikir 100x',5],['📖','Waqiah',10]]}]},
   {id:'m4',name:'Danial',color:'#c98a12',rate:.45,max:60,habits:[['🏃','Lari 5km',20],['😴','Tidur sebelum 12',10],['🧹','Kemas bilik',10]],priv:1},
   {id:'m5',name:'Mak',color:'#2f9e6b',rate:.82,max:30,habits:[['🙏','Solat Dhuha',10],['🚶','Jalan pagi',10],['💧','Minum air',5]],priv:1},
   {id:'m6',name:'Abah',color:'#5b6b7a',rate:.6,max:35,habits:[['🚶','Jalan 5000 langkah',15],['📖','Baca Quran',10],['💊','Makan ubat',5]],priv:1},
@@ -1036,6 +1082,7 @@ function openMember(id){
   $('mPrivate').textContent=m.priv?`🔒 ${m.priv} private habit${m.priv>1?'s':''}: counts towards the score, name hidden.`:'';
   const cb=$('cheerBtn');cb.disabled=cheered.has(id);cb.textContent=cheered.has(id)?'👏 Cheer sent':'👏 Send a cheer';cb.style.opacity=cheered.has(id)?.5:1;
   cb.onclick=()=>{cheered.add(id);cb.disabled=true;cb.textContent='👏 Cheer sent';cb.style.opacity=.5;toast(`You cheered ${m.name}!`)};
+  renderMemberGoals(m);
   renderMemberActions(m);
   $('mSheet').scrollTop=0;$('mSheet').classList.add('open');$('mShade').classList.add('open');
 }
