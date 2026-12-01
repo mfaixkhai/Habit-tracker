@@ -287,8 +287,6 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 #oCodeIn::placeholder,#fCode::placeholder,#jcIn::placeholder{text-transform:none;letter-spacing:normal}
 .goalhead{display:block;width:100%;text-align:left;background:none;border:none;padding:0;margin:16px 0 8px;cursor:pointer}
 .goalhead .caret{display:inline-block;width:12px;color:var(--muted);font-size:12px}
-.gbar{position:relative}
-.gbar i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55;border-radius:2px;z-index:1}
 .gtarget{font-size:12px;color:var(--muted);margin-top:4px}
 .goalhead.collapsed{margin-bottom:12px}
 .goalhead:first-child{margin-top:0}
@@ -623,7 +621,7 @@ const H=id=>S.habits.find(h=>h.id===id);
 /* goals: each habit belongs to one goal (a name). Habits without one are in "Personal". */
 const DEFAULT_GOAL='Personal';
 const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
-/* goal settings: order, emoji, daily target, collapsed on Today (kept in S.goalMeta) */
+/* goal settings: order, emoji, collapsed on Today (kept in S.goalMeta) */
 /* sharing: h.friends = 'all' | 'none' | [friend ids]; h.groups = [group ids] (missing = every group, as before) */
 const frMode=h=>Array.isArray(h.friends)?'pick':(h.friends||(h.shared===false?'none':'all'));
 const inGroup=(h,gid)=>!Array.isArray(h.groups)||h.groups.includes(gid);
@@ -700,11 +698,11 @@ function renderToday(){
     if(showHeads&&g!==lastGoal){
       lastGoal=g;
       const inG=on.filter(x=>goalOf(x)===g),gs=inG.filter(x=>isDone(x,view)).reduce((a,x)=>a+(S.log[vk][x.id]||0),0),gm=inG.reduce((a,x)=>a+x.points,0);
-      const st0=gset(g),tgt=+st0.target||0,hit=tgt&&gs>=tgt,col=!!st0.collapsed;
+      const col=!!gset(g).collapsed;
       const head=document.createElement('button');head.className='goalhead'+(col?' collapsed':'');head.dataset.goal=g;
-      head.innerHTML=`<div class="goalrow"><span class="gname"><span class="caret">${col?'▸':'▾'}</span> ${goalEmoji(g)} ${esc(g)}</span><span class="gsc num">${hit?'✅ ':''}${gs} / ${gm}</span></div>
-        <div class="gbar">${tgt&&gm?`<i style="left:${Math.min(100,tgt/gm*100)}%"></i>`:''}<span style="width:${gm?gs/gm*100:0}%"></span></div>
-        ${tgt?`<div class="gtarget">${hit?'Target reached':`Target ${tgt} pts · ${tgt-gs} to go`}</div>`:''}${col?`<div class="gtarget">${inG.length} habit${inG.length>1?'s':''} hidden · tap to show</div>`:''}`;
+      head.innerHTML=`<div class="goalrow"><span class="gname"><span class="caret">${col?'▸':'▾'}</span> ${goalEmoji(g)} ${esc(g)}</span><span class="gsc num">${gs} / ${gm}</span></div>
+        <div class="gbar"><span style="width:${gm?gs/gm*100:0}%"></span></div>
+        ${col?`<div class="gtarget">${inG.length} habit${inG.length>1?'s':''} hidden · tap to show</div>`:''}`;
       head.onclick=()=>{const m=goalMeta().meta;(m[g]??={}).collapsed=!col;save();renderToday()};
       list.appendChild(head);
     }
@@ -817,19 +815,17 @@ document.querySelectorAll('#range button').forEach(b=>b.onclick=()=>{
 function renderGoals(){
   const box=$('goalList');if(!box)return;box.innerHTML='';
   const goals=allGoals();
-  goals.forEach((g,i)=>{const n=S.habits.filter(h=>goalOf(h)===g).length,t=+gset(g).target||0;
+  goals.forEach((g,i)=>{const n=S.habits.filter(h=>goalOf(h)===g).length;
     const b=document.createElement('button');b.className='prow';
-    b.innerHTML=`<span style="font-size:22px">${goalEmoji(g)}</span><span class="info"><b>${esc(g)}</b><br><span class="meta">${n} habit${n===1?'':'s'}${t?` · target ${t} pts/day`:''}${gset(g).collapsed?' · collapsed on Today':''}</span></span><span class="chev">✎</span>`;
+    b.innerHTML=`<span style="font-size:22px">${goalEmoji(g)}</span><span class="info"><b>${esc(g)}</b><br><span class="meta">${n} habit${n===1?'':'s'}${gset(g).collapsed?' · collapsed on Today':''}</span></span><span class="chev">✎</span>`;
     b.onclick=()=>openGoal(g);box.appendChild(b)});
 }
 const GOAL_EMO=['🎯','💪','🏋️','🔥','🌙','☀️','🙏','📖','💧','🍎','🥗','😴','🧠','💰','🎨','❤️'];
 function openGoal(g){
   let emo=goalEmoji(g);
-  const goals=allGoals(),i=goals.indexOf(g),t=+gset(g).target||0,max=S.habits.filter(h=>goalOf(h)===g).reduce((a,h)=>a+h.points,0);
+  const goals=allGoals(),i=goals.indexOf(g);
   openP('Edit goal',`<label for="gName2">Name</label><input type="text" id="gName2" maxlength="30" value="${esc(g)}"><div class="errmsg" id="gErr2"></div>
     <label>Emoji</label><div class="emojis" id="gEmo">${GOAL_EMO.map(e=>`<button type="button" class="${e===emo?'sel':''}">${e}</button>`).join('')}</div>
-    <label for="gTarget">Daily target (points)</label>
-    <div class="ptsrow"><input type="number" id="gTarget" min="0" max="999" inputmode="numeric" value="${t||''}" placeholder="none"><span>of up to ${max} pts a day. Empty = no target.</span></div>
     <label>Order on Today</label>
     <div class="levels" style="grid-template-columns:1fr 1fr"><button type="button" id="gUp" ${i<=0?'disabled':''}>↑ Move up</button><button type="button" id="gDown" ${i>=goals.length-1?'disabled':''}>↓ Move down</button></div>
     <button class="save" id="gSave">Save</button>
@@ -843,7 +839,7 @@ function openGoal(g){
       if(!name)return fieldErr('gErr2','Give the goal a name.');
       if(name!==g&&allGoals().some(x=>x.toLowerCase()===name.toLowerCase()))return fieldErr('gErr2','You already have a goal with that name.');
       const meta=goalMeta(),old=meta.meta[g]||{};
-      meta.meta[name]=Object.assign({},old,{emoji:emo,target:Math.max(0,Math.round(+$('gTarget').value||0))});
+      meta.meta[name]=Object.assign({},old,{emoji:emo});delete meta.meta[name].target;
       if(name!==g){
         delete meta.meta[g];meta.order=allGoals().map(x=>x===g?name:x);
         const changed=S.habits.filter(h=>goalOf(h)===g);changed.forEach(h=>h.goal=name);
@@ -1413,7 +1409,7 @@ function applyState(st){
   if(!SOC.groups.some(g=>g.id===SOC.active))SOC.active=SOC.groups[0]?.id||null;
   const prevGoal=Object.fromEntries(S.habits.map(h=>[h.id,h.goal]));
   st.habits.forEach(h=>{if(!('goal' in h)&&prevGoal[h.id])h.goal=prevGoal[h.id]});   // older Sheet script: keep goals from this phone
-  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // S.goalMeta (order, emoji, target) stays on this phone   // changes not sent yet stay on top
+  S.habits=st.habits;S.log=st.log;OUT.forEach(applyLocal);   // S.goalMeta (order, emoji, collapsed) stays on this phone   // changes not sent yet stay on top
   setPeople(st.people);saveSoc();save();renderAll();
 }
 let refreshing=false;
