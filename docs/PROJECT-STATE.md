@@ -1,4 +1,4 @@
-# Project state (updated 1 Dec 2026, v0.7.0 live; branch `goal-manage` in progress)
+# Project state (updated 1 Dec 2026, v0.7.0 live; v0.8.0 in PR from `goal-manage`)
 
 ## Links
 | What | Where |
@@ -36,41 +36,25 @@
 - **Side panel has no internet:** the plain `branches.html` can't load there; use the skill's snapshot script. To try live mode in the side panel, build a copy of `index.html` with a pretend Sheet in the page (the earlier "try-live-demo" did this by inlining Code.gs with a fake SpreadsheetApp and overriding `fetch`).
 - The `pwa-change-tracking` skill zip was given to the owner to upload to claude.ai; the PostToolUse snapshot hook lives only in a session's machine and is set up per session from that skill.
 
-## In progress: branch `goal-manage` (no PR yet)
-Built and approved in a side-panel demo; saved on the branch. Works in the app today with settings kept **on the phone only**.
-- **Manage goals** (Profile → My goals → ✎): rename (all its habits follow), emoji per goal, ↑/↓ order on Today, delete (habits move to Personal; Personal can't be deleted). Tap a goal heading on Today to fold it. **Daily target was tried and removed at the owner's request.**
-- **Share with groups** (habit form, replaces "Show to group"): **one switch per group** (`h.groups` = [group ids]; on = that group sees it **and** it counts on that group's leaderboard). New habits start with every group on; habits from before this change (no `groups` field) count for every group. Group tab shows "Your habits counted here: …".
-- **Data tab goal picker** next to the title: graph, tiles and Points by habit follow the chosen goal.
-- **Goal sharing (A)**: Edit goal → Share with friends All / Choose / None (`S.goalMeta.meta[goal].share`).
-- **Use a friend's goal (B)**: in a friend's detail sheet, "Goals X shares with you" cards with today's progress and **＋ Use this goal**, which copies its habits into your goal of the same name (skipping habits you already have by name).
-- Goal settings live in `S.goalMeta = {order:[names], meta:{name:{emoji, collapsed, share}}}`.
-
-**Owner's follow-up decisions (build these on the branch):**
-- **Friends see goals, not single habits.** Friend sharing is set only in **Edit goal → Share with friends** (All / Choose / None). (Done on the branch.)
-- A friend sees: your daily-score graph (all habits, as now) + the goals shared with them and those goals' habits. Habits in goals not shared with them are hidden, but their points still count in the graph total (like private habits today).
-- In a friend's detail sheet, **one list grouped by goal** (no separate "Shared habits" list, so no habit appears twice): a heading per goal they share with you (progress + ＋ Use this goal), each habit with ✓/○ and 🔥 streak; "🔒 N private habits" for the rest.
-
-**Chosen: Demo 1 ("share by goal only"); the other design was discarded and its code removed.** The habit form's section is now "Share with groups" (one switch per group); habits carry no friend setting. Also built for Demo 1:
-- In a friend's details, each shared goal is a card with **today's score, a 7-day line graph of that goal's daily points (dashed average, "avg N pts/day")** and ＋ Use this goal, followed by its habits.
-- When a friend shares **more than one goal**, tapping a goal card's heading **folds** it ("3 habits hidden · avg N pts/day · tap to show"); with one goal there's no fold. Folding is remembered only while the sheet is open.
-- Real friends' per-goal daily points must come from `state` (the demo makes them up).
-
-**Left to finish this branch** (one `Code.gs` update so the owner redeploys once):
-1. Store in the Sheet: `goalMeta` per member (order, emoji, share), and per habit `friends` and `groups`. `state` must only reveal a habit/goal to a friend allowed by those settings, and group scores must count only habits switched on for that group. Real friends' shared goals come from `state` (demo uses sample `goals` on MEMBERS).
-2. Include to-do #2 (pictures) and #3 (add friend from a group) in the same `Code.gs` update.
-3. Update the 3 failing tests: two read goal heading text (headings now start with ▾ and the goal emoji), one ("private habit is marked as private") uses the old Show-to-group switch, which Demo 1 replaces with goal sharing, and add tests for all of the above (demo + backend + live).
-4. Changelog, version bump, PR with the redeploy steps.
+## Shipping: branch `goal-manage` → PR (v0.8.0)
+Everything below is built, tested (59 tests) and in one PR; the owner merges and redeploys `Code.gs` once.
+- **My goals**: rename, emoji, order, delete (→ Personal), fold on Today. (Daily target was tried and removed.)
+- **Friends see goals, not single habits** ("Demo 1"): Edit goal → Share with friends All / Choose / None. Friend details = one list grouped by shared goals (today's score, 7-day line graph, ＋ Use this goal, fold when 2+ goals); other habits only as "🔒 N other habits".
+- **Habit form → Share with groups**: one switch per group (on = sees it + counts on that group's leaderboard). `h.groups` missing = every group (older habits); `[]` = none. In the Sheet: Habits `groups` = '' every / '-' none / ids.
+- **Data tab goal picker**, **pictures** (profile; group by leader), **＋ Add friend** from a group, **weekly backup** (keep 8, `setupBackups`).
+- Goal settings live in `S.goalMeta` on the phone and Members `goalMeta` in the Sheet; the phone pushes changes (`saveGoalMeta`) and takes the Sheet's copy on refresh unless it has unsent changes.
+- Gotcha found: CSS class names are global — `.check`, `.mini` and `.gname` all collided once. Scope new styles under a parent class.
 
 ## To-do (owner's priorities first)
 | # | Item | Status / open question |
 |---|---|---|
-| 1 | **Automatic backup** of the Sheet into a "Habit Tracker backups" folder (Apps Script time trigger, keep the last N copies) | Owner to choose **daily** (keep 14, recommended) or **weekly** (keep 8) |
-| 2 | **Profile and group pictures** (photo from phone, shrunk to ~10 KB, stored in the Sheet; only the leader changes the group picture) | **Agreed**, not started; ship with `goal-manage` |
-| 3 | **Add friend straight from a group member** (backend `friendRequest` by member id) | **Agreed**; ship with `goal-manage` |
-| 4 | **Manage goals** | Built on `goal-manage` (see above) |
-| 9 | **Who can see each habit** (friends All/Choose/None, each group on/off) | Built on `goal-manage` |
-| 10 | **Assign a habit to group leaderboards** | Built on `goal-manage`: one switch per group = sees it + counts; on for no group = counts for no group |
-| 11 | **Goal sharing**: A (show a goal to chosen friends) + B (use a friend's goal) | Built on `goal-manage`. C "buddy goal" (do a goal together) was proposed and not chosen |
+| 1 | **Automatic backup** | **Weekly, keep 8** — in the v0.8.0 PR |
+| 2 | **Profile and group pictures** | In the v0.8.0 PR |
+| 3 | **Add friend from a group member** | In the v0.8.0 PR |
+| 4 | **Manage goals** | In the v0.8.0 PR |
+| 9 | **Who can see each habit** (friends All/Choose/None, each group on/off) | In the v0.8.0 PR |
+| 10 | **Assign a habit to group leaderboards** | In the v0.8.0 PR |
+| 11 | **Goal sharing**: A (show a goal to chosen friends) + B (use a friend's goal) | In the v0.8.0 PR |
 | 5–7 | Daily reminder notification, weekly group summary, monthly report | Ideas, not requested yet |
 
 Items 2, 3, 9 and 10 all change `backend/Code.gs`: ship them together so the owner redeploys once.

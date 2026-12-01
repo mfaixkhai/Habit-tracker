@@ -34,7 +34,15 @@ Use your **personal Google account**, not a work account.
    - **Who has access:** **Anyone**
 4. Click **Deploy**, then **Copy** the **Web app URL**. It ends in **`/exec`**.
 
-## 5. Check it and send the link
+## 5. Turn on the weekly backup (once)
+
+1. In the Apps Script editor, pick **`setupBackups`** in the function list and click **▶ Run**.
+2. Google asks for permission again (this time to make copies in your Drive and to run on a schedule): **Review permissions → your account → Advanced → Go to … (unsafe) → Allow**.
+3. It makes the first copy straight away in Drive → **Habit Tracker backups**, then one every Sunday about 3am, keeping the newest 8.
+
+To restore: open a copy in that folder, check it, and copy the tabs you need back (or ask Claude to help).
+
+## 6. Check it and send the link
 
 1. Paste the link into a browser. You should see a line starting with `{"ok":true,"app":"habit-tracker"`.
 2. Send the link to Claude. It goes into the app's `config.js`, and the app switches from demo mode to your Sheet.
@@ -44,5 +52,5 @@ Use your **personal Google account**, not a work account.
 - **"Anyone" access is safe here.** The link only accepts the app's requests, and every request except sign-up/sign-in needs that person's session from signing in with their PIN. People can only change their own habits; only a group's team leader can rename, remove members or delete it.
 - **What you can see in the Sheet:** names, habits, check-ins, friends and groups. **PINs and recovery codes are stored only as scrambled hashes**, so nobody, including you, can read them.
 - **Don't edit the tabs by hand** unless you know what you're changing. Deleting a row in Members deletes that person's account.
-- **Updating the script later** (when Claude changes `Code.gs`): paste the new code, Save, then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The link stays the same, so the app keeps working.
+- **Updating the script later** (when Claude changes `Code.gs`): paste the new code, Save, run **`setup`** once (adds any new columns; data is kept), then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The link stays the same, so the app keeps working.
 - **Limits:** Google's free quota (about 20,000 requests a day) is plenty for a group of friends and family.

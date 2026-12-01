@@ -212,3 +212,59 @@ test('Goals: Today groups habits by goal with each goal\'s score', async () => {
   assert.equal(await page.inputValue('#fGoal'), 'Subuh');
   noErrors();
 });
+
+test('Manage goals: rename, emoji, order, fold on Today, delete moves habits to Personal', async () => {
+  const H = (id, name, goal) => ({ id, name, emoji: '✅', points: 10, days: [0, 1, 2, 3, 4, 5, 6], created: '2026-11-01', shared: true, goal });
+  await open(signedIn());
+  await page.evaluate(h => { localStorage.setItem('habit-proto-v1', JSON.stringify({ habits: h, log: {} })); }, [H('a', 'Kettlebell', 'Size S'), H('b', 'Zikir', 'Subuh'), H('c', 'Waqiah', 'Subuh')]);
+  await page.reload();
+  const heads = async () => (await page.$$eval('.goalhead .gname', e => e.map(x => x.textContent.replace(/[▾▸]\s*/, '')))).join(' | ');
+  assert.equal(await heads(), '🎯 Size S | 🎯 Subuh');
+  await tab('profile'); await page.locator('#goalList .prow', { hasText: 'Subuh' }).click(); await page.waitForTimeout(300);
+  await page.fill('#gName2', 'Subuh Warrior'); await page.locator('#gEmo button', { hasText: '🌙' }).click(); await page.click('#gSave'); await page.waitForTimeout(300);
+  await page.locator('#goalList .prow', { hasText: 'Subuh Warrior' }).click(); await page.waitForTimeout(300); await page.click('#gUp'); await page.waitForTimeout(300); await page.click('#pClose'); await page.waitForTimeout(300);
+  await tab('today');
+  assert.equal(await heads(), '🌙 Subuh Warrior | 🎯 Size S', 'renamed, new emoji, moved up');
+  await page.locator('.goalhead', { hasText: 'Subuh Warrior' }).click();
+  assert.equal(await page.locator('#list .habit', { hasText: 'Zikir' }).count(), 0, 'folded');
+  await tab('profile'); await page.locator('#goalList .prow', { hasText: 'Size S' }).click(); await page.waitForTimeout(300);
+  await page.click('#gDel'); await page.click('#dlgYes'); await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => S.habits.map(h => h.goal)), ['Personal', 'Subuh Warrior', 'Subuh Warrior'], 'habits kept, moved to Personal');
+  noErrors();
+});
+
+test('Data tab: the goal picker filters the graph, numbers and points by habit', async () => {
+  const H = (id, goal, points) => ({ id, name: id, emoji: '✅', points, days: [0, 1, 2, 3, 4, 5, 6], created: '2026-11-01', shared: true, goal });
+  await open(signedIn());
+  await page.evaluate(([h, t]) => localStorage.setItem('habit-proto-v1', JSON.stringify({ habits: h, log: { [t]: { a: 20, b: 5 } } })), [[H('a', 'Size S', 20), H('b', 'Subuh', 5)], await page.evaluate(() => TK)]);
+  await page.reload(); await tab('data'); await page.click('#range button[data-r="7"]');
+  assert.equal(await page.textContent('#tTot'), '25');
+  await page.selectOption('#dGoal', 'Size S');
+  assert.equal(await page.textContent('#tTot'), '20');
+  assert.match(await page.textContent('#dTitle2'), /Size S/);
+  assert.equal(await page.locator('#brk .brow').count(), 1);
+  noErrors();
+});
+
+test("Friends: a friend's shared goals show with a graph, fold when more than one, and can be used", async () => {
+  await open(signedIn({ friends: ['m1', 'm2'] }));
+  await tab('friends'); await page.click('.fcard[data-id=m1]'); await page.waitForTimeout(400);
+  assert.equal(await page.locator('.fgoal2').count(), 2, 'Aina shares two goals');
+  assert.equal(await page.locator('.fgoal2 .fchart').count(), 2, 'each with a line graph');
+  const rows = await page.locator('#mGoals .habit').count();
+  await page.locator('.fgtop', { hasText: 'Size S' }).click();
+  assert.equal(await page.locator('#mGoals .habit').count(), rows - 3, 'folded');
+  await page.click('#mClose'); await page.waitForTimeout(300);
+  await page.click('.fcard[data-id=m2]'); await page.waitForTimeout(400);
+  assert.ok(await page.locator('.fgtop').first().isDisabled(), 'one goal: no folding');
+  await page.click('#mGoals [data-use]'); await page.click('#dlgYes'); await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => S.habits.filter(h => h.goal === 'Gym bulk').map(h => h.name)), ['Gym', 'Mass gainer', 'Tidur 8 jam']);
+  noErrors();
+});
+
+test('Group name stays heading-sized (goal headings use their own style)', async () => {
+  await open(signedIn({ groups: [{ id: 'g1', name: 'Geng Size S', code: 'X', leader: true, members: ['m1'] }], active: 'g1' }));
+  await tab('group');
+  const size = await page.$eval('#gNameBtn', e => parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(size >= 24, `group name is ${size}px`);
+});
