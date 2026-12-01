@@ -39,11 +39,16 @@
 ## In progress: branch `goal-manage` (no PR yet)
 Built and approved in a side-panel demo; saved on the branch. Works in the app today with settings kept **on the phone only**.
 - **Manage goals** (Profile → My goals → ✎): rename (all its habits follow), emoji per goal, ↑/↓ order on Today, delete (habits move to Personal; Personal can't be deleted). Tap a goal heading on Today to fold it. **Daily target was tried and removed at the owner's request.**
-- **Share with** (habit form, replaces "Show to group"): Friends **All / Choose / None** (`h.friends` = 'all' | 'none' | [ids]) and **one switch per group** (`h.groups` = [group ids]; on = that group sees it **and** it counts on that group's leaderboard). New habits start with every group on; habits from before this change (no `groups` field) count for every group. Group tab shows "Your habits counted here: …".
+- **Share with** (habit form, replaces "Show to group"): ~~Friends All / Choose / None (`h.friends`)~~ (being removed, see follow-up decisions) and **one switch per group** (`h.groups` = [group ids]; on = that group sees it **and** it counts on that group's leaderboard). New habits start with every group on; habits from before this change (no `groups` field) count for every group. Group tab shows "Your habits counted here: …".
 - **Data tab goal picker** next to the title: graph, tiles and Points by habit follow the chosen goal.
 - **Goal sharing (A)**: Edit goal → Share with friends All / Choose / None (`S.goalMeta.meta[goal].share`).
 - **Use a friend's goal (B)**: in a friend's detail sheet, "Goals X shares with you" cards with today's progress and **＋ Use this goal**, which copies its habits into your goal of the same name (skipping habits you already have by name).
 - Goal settings live in `S.goalMeta = {order:[names], meta:{name:{emoji, collapsed, share}}}`.
+
+**Owner's follow-up decisions (build these on the branch):**
+- **Friends see goals, not single habits.** Remove the Friends part (All/Choose/None) from the habit form's Share with; keep only the per-group switches there. Friend sharing is set only in **Edit goal → Share with friends** (All / Choose / None).
+- A friend sees: your daily-score graph (all habits, as now) + the goals shared with them and those goals' habits. Habits in goals not shared with them are hidden, but their points still count in the graph total (like private habits today).
+- In a friend's detail sheet, **one list grouped by goal** (no separate "Shared habits" list, so no habit appears twice): a heading per goal they share with you (progress + ＋ Use this goal), each habit with ✓/○ and 🔥 streak; "🔒 N private habits" for the rest.
 
 **Left to finish this branch** (one `Code.gs` update so the owner redeploys once):
 1. Store in the Sheet: `goalMeta` per member (order, emoji, share), and per habit `friends` and `groups`. `state` must only reveal a habit/goal to a friend allowed by those settings, and group scores must count only habits switched on for that group. Real friends' shared goals come from `state` (demo uses sample `goals` on MEMBERS).
