@@ -42,6 +42,7 @@
 - Backup is **weekly, keep 8**.
 - 6 tabs: Today · History · Data · Friends · Group · Profile.
 - Google Sheet lives in the owner's **personal** Google account.
+- **No weekly group summary and no monthly report** (owner said not needed, 1 Dec 2026).
 
 ## Operating notes
 - **Cloud session network:** this repo has a personal environment **"habit-tracker"** that allows `script.google.com` and `script.googleusercontent.com`. Calls to the real Sheet from a session are read-only checks unless the owner asks otherwise (e.g. sending an action with a fake token: a known action answers "Please sign in again", an unknown one "Unknown action" — handy to tell whether a new script version is deployed).
@@ -52,5 +53,3 @@
 | # | Idea | Status |
 |---|---|---|
 | 1 | **Daily reminder** notification (e.g. 9pm if nothing ticked) | Idea. Needs Web Push (a sender/server and the owner's consent per phone): a bigger job |
-| 2 | **Weekly group summary** ("🏆 Aina won this week") | Idea. Could be an in-app card each Monday, no notifications |
-| 3 | **Monthly report** (points, streaks, goals) | Idea |
