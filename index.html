@@ -297,6 +297,19 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .gsc{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
 .gbar{height:6px;background:var(--miss);border-radius:99px;overflow:hidden;margin-top:6px}
 .gbar span{display:block;height:100%;background:var(--done);border-radius:99px}
+.sharebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 12px}
+.sharerow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sharebox>div:last-child .sharerow:last-child,.sharebox>.sharerow:last-child{border-bottom:none}
+.sharerow .sicon{font-size:20px}
+.sharerow .info{flex:1;min-width:0}
+.sharerow .info b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sharerow .info span{font-size:12px;color:var(--muted)}
+.frpick{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px 30px;border-bottom:1px solid var(--line)}
+.frpick[hidden]{display:none}
+.frpick button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--phone);border-radius:99px;padding:3px 10px 3px 3px;font-size:13px;font-weight:600}
+.frpick button .av{width:24px;height:24px;font-size:11px}
+.frpick button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
+.gcount{font-size:12px;color:var(--muted);margin:10px 2px 0}
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
@@ -404,6 +417,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <div class="seg" id="gRange"><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div>
     <div class="podium" id="podium"></div>
     <div class="hcard" id="board"></div>
+    <p class="gcount" id="gCount"></p>
     <p class="section-label">Today</p>
     <div id="gToday"></div>
     <button class="linkbtn" id="gLeave">Leave this group</button>
@@ -493,10 +507,14 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <div class="days" id="fDays"></div>
     <div class="quick"><button data-q="all">Every day</button><button data-q="wk">Weekdays</button><button data-q="we">Weekends</button></div>
     <div class="errmsg" id="dayErr"></div>
-    <div class="switchrow">
-      <div><b>Show to group</b><span>Off = the group only sees your total score, not this habit's name.</span></div>
-      <button class="switch on" id="fShare" role="switch" aria-checked="true" aria-label="Show to group"></button>
+    <label>Share with</label>
+    <div class="sharebox">
+      <div class="sharerow"><span class="sicon">🤝</span><div class="info"><b>Friends</b><span id="fFrNote"></span></div>
+        <div class="seg segsm" id="fFrMode"><button type="button" data-v="all">All</button><button type="button" data-v="pick">Choose</button><button type="button" data-v="none">None</button></div></div>
+      <div class="frpick" id="fFrPick"></div>
+      <div id="fGrpRows"></div>
     </div>
+    <button class="switch on" id="fShare" hidden aria-hidden="true"></button>
     <button class="save" id="fSave">Add habit</button>
     <button class="del" id="fDel" hidden>Delete habit</button>
   </div>
@@ -606,6 +624,9 @@ const H=id=>S.habits.find(h=>h.id===id);
 const DEFAULT_GOAL='Personal';
 const goalOf=h=>((h.goal||'').trim())||DEFAULT_GOAL;
 /* goal settings: order, emoji, daily target, collapsed on Today (kept in S.goalMeta) */
+/* sharing: h.friends = 'all' | 'none' | [friend ids]; h.groups = [group ids] (missing = every group, as before) */
+const frMode=h=>Array.isArray(h.friends)?'pick':(h.friends||(h.shared===false?'none':'all'));
+const inGroup=(h,gid)=>!Array.isArray(h.groups)||h.groups.includes(gid);
 const goalMeta=()=>S.goalMeta||(S.goalMeta={order:[],meta:{}});
 const gset=n=>goalMeta().meta[n]||{};
 const goalEmoji=n=>gset(n).emoji||'🎯';
@@ -843,7 +864,7 @@ function renderHabits(){
   ex.innerHTML=S.habits.length?'':'<div class="empty">No habits yet. Tap “＋ New” to add one.</div>';
   S.habits.forEach(h=>{
     const b=document.createElement('button');b.className='habit';
-    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">🎯 ${esc(goalOf(h))} · ${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${h.shared===false?' · 🔒 Private':''}</div></div><span class="edit">Edit</span>`;
+    b.innerHTML=`<div class="emoji">${h.emoji}</div><div class="info"><div class="name">${esc(h.name)}</div><div class="meta">🎯 ${esc(goalOf(h))} · ${lvl(h.points)} · ${h.points} pts · ${daysText(h.days)}${frMode(h)==='none'?' · 🔒 Friends: none':frMode(h)==='pick'?` · 🤝 ${h.friends.length} friend${h.friends.length===1?'':'s'}`:''}${Array.isArray(h.groups)&&SOC.groups.length?` · 👥 ${h.groups.filter(id=>SOC.groups.some(g=>g.id===id)).length}/${SOC.groups.length} groups`:''}</div></div><span class="edit">Edit</span>`;
     b.onclick=()=>openSheet(h);ex.appendChild(b);
   });
 }
@@ -870,12 +891,26 @@ function openSheet(h){
   fEmoji=h?h.emoji:EMO[Math.floor(Math.random()*EMO.length)];
   fDaysSel=h?[...h.days]:[0,1,2,3,4,5,6];
   setPts(h?h.points:10);drawEmo();drawDays();fShared=h?h.shared!==false:true;drawShare();
+  fFr=h?frMode(h):'all';fFrIds=h&&Array.isArray(h.friends)?[...h.friends]:[];
+  fGrp=h&&Array.isArray(h.groups)?[...h.groups]:SOC.groups.map(g=>g.id);drawSharing();
   $('fGoal').value=h?goalOf(h):(lastGoalUsed||DEFAULT_GOAL);drawGoalChips();
   $('sheet').scrollTop=0;
   $('sheet').classList.add('open');$('shade').classList.add('open');
   if(!h)setTimeout(()=>$('fName').focus(),250);
 }
-let lastGoalUsed=null;
+let lastGoalUsed=null,fFr='all',fFrIds=[],fGrp=[];
+function drawSharing(){
+  document.querySelectorAll('#fFrMode button').forEach(b=>{b.classList.toggle('on',b.dataset.v===fFr);b.onclick=()=>{fFr=b.dataset.v;drawSharing()}});
+  const fr=SOC.friends.map(memberById).filter(Boolean);
+  const pick=$('fFrPick');pick.hidden=fFr!=='pick';
+  pick.innerHTML=fr.length?fr.map(m=>`<button type="button" data-id="${m.id}" class="${fFrIds.includes(m.id)?'sel':''}">${avHTML(m)}<span>${esc(m.name)}</span></button>`).join(''):'<p class="formnote">No friends yet.</p>';
+  pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;fFrIds=fFrIds.includes(id)?fFrIds.filter(x=>x!==id):[...fFrIds,id];drawSharing()});
+  const names=fFr==='all'?'All your friends see it':fFr==='none'?'Friends only see your total score':fFrIds.length?fFrIds.map(id=>memberById(id)?.name).filter(Boolean).join(', ')+' can see it':'Tap the friends who can see it';
+  $('fFrNote').textContent=names;
+  $('fGrpRows').innerHTML=SOC.groups.length?SOC.groups.map(g=>{const on=fGrp.includes(g.id);return `<div class="sharerow"><span class="sicon">👥</span><div class="info"><b>${esc(g.name)}</b><span>${on?'Sees it and it counts on the leaderboard':'Hidden, and not counted'}</span></div><button type="button" class="switch${on?' on':''}" data-gid="${g.id}" role="switch" aria-checked="${on}" aria-label="${esc(g.name)}"></button></div>`}).join(''):'<p class="formnote">Join a group to choose which of its leaderboards this habit counts for.</p>';
+  $('fGrpRows').querySelectorAll('.switch').forEach(b=>b.onclick=()=>{const id=b.dataset.gid;fGrp=fGrp.includes(id)?fGrp.filter(x=>x!==id):[...fGrp,id];drawSharing()});
+}
+const formSharing=()=>({friends:fFr==='pick'?[...fFrIds]:fFr,groups:[...fGrp],shared:fFr!=='none'||fGrp.length>0});
 function drawGoalChips(){
   const all=allGoals();
   const cur=$('fGoal').value.trim()||DEFAULT_GOAL;
@@ -901,11 +936,11 @@ $('fSave').onclick=()=>{
   if(!ok)return;
   const pts=+$('fPts').value;
   const goal=formGoal();
-  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared,goal});
+  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],goal},formSharing());
     // today's tick (if any) follows the new points; past days keep what they earned
     if(S.log[TK]&&S.log[TK][editing.id]!=null)S.log[TK][editing.id]=pts;
     toast('Habit updated')}
-  else{S.habits.push({id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared,goal});toast('Habit added')}
+  else{S.habits.push(Object.assign({id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,goal},formSharing()));toast('Habit added')}
   save();closeSheet();renderAll();
 };
 $('fDel').onclick=()=>{const h=editing;confirmBox(`Delete “${h.name}”?`,'Its check-ins and points will be removed from your history.','Delete',()=>{
@@ -946,9 +981,11 @@ function windowDays(){
 }
 function groupRows(){
   const ds=windowDays();
+  const g=activeGroup(), ids=g?g.members:[], gid=g&&g.id;
+  const gScore=d=>{const e=S.log[key(d)]||{};return Object.entries(e).reduce((a,[id,p])=>{const h=H(id);return a+(h&&inGroup(h,gid)?p:0)},0)};
+  const gMax=d=>S.habits.filter(h=>sched(h,d)&&inGroup(h,gid)).reduce((a,h)=>a+h.points,0);
   const me={id:'me',name:'You',color:SOC.acct?SOC.acct.color:'var(--accent)',me:true,
-    total:ds.reduce((a,d)=>a+scoreOf(d),0),today:scoreOf(TODAY),todayMax:maxOf(TODAY)};
-  const g=activeGroup(), ids=g?g.members:[];
+    total:ds.reduce((a,d)=>a+gScore(d),0),today:gScore(TODAY),todayMax:gMax(TODAY)};
   const rows=MEMBERS.filter(m=>ids.includes(m.id)).map(m=>({...m,total:ds.reduce((a,d)=>a+memScore(m,d),0),...memToday(m)}));
   return [me,...rows].sort((a,b)=>b.total-a.total);
 }
@@ -964,6 +1001,8 @@ function renderGroup(){
   document.querySelectorAll('#gSwitch button').forEach(b=>b.onclick=()=>{SOC.active=b.dataset.gid;saveSoc();renderGroup()});
   $('gName').textContent=g.name;$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
   $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;$('gDelete').hidden=!g.leader;
+  const mine=S.habits.filter(h=>inGroup(h,g.id));
+  $('gCount').textContent=mine.length?`Your habits counted here: ${mine.map(h=>h.emoji+' '+h.name).join(', ')}. Change this in each habit → Share with.`:'None of your habits count here yet. Edit a habit → Share with to switch this group on.';
   const rows=groupRows();
   $('gSub').textContent=`${rows.length} member${rows.length>1?'s':''} · ${gRange==='week'?'resets every '+(SOC.weekStart?'Monday':'Sunday'):'resets on the 1st'}`;
   const top=rows.slice(0,3),order=[1,0,2];
@@ -1405,17 +1444,17 @@ toggle=function(h,d){
   queue(was?{op:'untick',date:key(d),habitId:h.id}:{op:'tick',date:key(d),habitId:h.id,points:h.points});
 };
 window.goalRenamed=changed=>{if(changed.length)queue(...changed.map(habitOp))};
-const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h)}});
+const habitOp=h=>({op:'saveHabit',habit:{id:h.id,name:h.name,emoji:h.emoji,points:h.points,days:h.days,created:h.created,shared:h.shared!==false,goal:goalOf(h),friends:frMode(h)==='pick'?h.friends:frMode(h),groups:h.groups}});
 $('fSave').onclick=()=>{
   const name=$('fName').value.trim();let ok=true;
   if(!name){$('fName').classList.add('err');$('nameErr').textContent='Give your habit a name.';ok=false}
   if(!fDaysSel.length){$('dayErr').textContent='Pick at least one day.';ok=false}
   if(!ok)return;
   const pts=+$('fPts').value,ops=[],goal=formGoal();
-  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],shared:fShared,goal});ops.push(habitOp(editing));
+  if(editing){Object.assign(editing,{name,emoji:fEmoji,points:pts,days:[...fDaysSel],goal},formSharing());ops.push(habitOp(editing));
     if(S.log[TK]&&S.log[TK][editing.id]!=null){S.log[TK][editing.id]=pts;ops.push({op:'untick',date:TK,habitId:editing.id},{op:'tick',date:TK,habitId:editing.id,points:pts})}
     toast('Habit updated')}
-  else{const h={id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,shared:fShared,goal};S.habits.push(h);ops.push(habitOp(h));toast('Habit added')}
+  else{const h=Object.assign({id:'h'+Date.now(),name,emoji:fEmoji,points:pts,days:[...fDaysSel],created:TK,goal},formSharing());S.habits.push(h);ops.push(habitOp(h));toast('Habit added')}
   save();queue(...ops);closeSheet();renderAll();
 };
 $('fDel').onclick=()=>{const h=editing;confirmBox(`Delete “${h.name}”?`,'Its check-ins and points will be removed from your history.','Delete',()=>{
