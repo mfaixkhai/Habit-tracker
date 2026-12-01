@@ -58,7 +58,7 @@ Built and approved in a side-panel demo; saved on the branch. Works in the app t
 **Left to finish this branch** (one `Code.gs` update so the owner redeploys once):
 1. Store in the Sheet: `goalMeta` per member (order, emoji, share), and per habit `friends` and `groups`. `state` must only reveal a habit/goal to a friend allowed by those settings, and group scores must count only habits switched on for that group. Real friends' shared goals come from `state` (demo uses sample `goals` on MEMBERS).
 2. Include to-do #2 (pictures) and #3 (add friend from a group) in the same `Code.gs` update.
-3. Update the 2 tests that read goal heading text (headings now start with ▾ and the goal emoji), and add tests for all of the above (demo + backend + live).
+3. Update the 3 failing tests: two read goal heading text (headings now start with ▾ and the goal emoji), one ("private habit is marked as private") uses the old Show-to-group switch, which Demo 1 replaces with goal sharing, and add tests for all of the above (demo + backend + live).
 4. Changelog, version bump, PR with the redeploy steps.
 
 ## To-do (owner's priorities first)
