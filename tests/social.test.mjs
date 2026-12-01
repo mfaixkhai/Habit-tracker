@@ -321,3 +321,21 @@ test('Habit form: ＋ next to the goal chips creates a goal and picks it for the
   assert.equal(await page.evaluate(() => S.habits[0].goal), 'Size S');
   noErrors();
 });
+
+test('Profile → a group: switch which of your habits count for that group', async () => {
+  await open(signedIn({ groups: [{ id: 'g1', name: 'Geng Size S', code: 'X', leader: true, members: ['m1'] }, { id: 'g2', name: 'Geng Subuh', code: 'Y', leader: false, members: ['m2'] }], active: 'g1' }));
+  await tab('profile'); await page.locator('#grList .prow', { hasText: 'Geng Subuh' }).click(); await page.waitForTimeout(300);
+  assert.match(await page.textContent('#pSheet h2'), /Geng Subuh/);
+  const n = await page.locator('#ghList .switch.on').count();
+  assert.equal(n, await page.evaluate(() => S.habits.length), 'older habits count for every group');
+  await page.locator('#ghList .switch').first().click(); await page.click('#ghSave'); await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => S.habits[0].groups), ['g1'], 'first habit now counts for Geng Size S only');
+  // Group tab: Edit opens the same panel; Open leaderboard goes to the group
+  await page.locator('#grList .prow', { hasText: 'Geng Subuh' }).click(); await page.waitForTimeout(300);
+  await page.click('#ghOpen'); await page.waitForTimeout(200);
+  assert.equal(await page.textContent('#gName'), 'Geng Subuh');
+  assert.doesNotMatch(await page.textContent('#gCount'), new RegExp(await page.evaluate(() => S.habits[0].name)));
+  await page.click('#gCountEdit'); await page.waitForTimeout(300);
+  assert.match(await page.textContent('#pSheet h2'), /Geng Subuh/);
+  noErrors();
+});

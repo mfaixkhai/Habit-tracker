@@ -2,6 +2,18 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.8.3 — 2026-12-01
+
+### Added
+- **Profile → Groups → tap a group**: a panel with **Your habits in this group** (one switch per habit; on = the group sees it and it counts on its leaderboard), Save, and **Open leaderboard**. Same setting as "Share with groups" in each habit, set from the group's side.
+- **Edit** next to "Your habits counted here" on the Group tab opens the same panel.
+- 1 test (62 in total).
+
+### Changed
+- Tapping a group in Profile opens its panel instead of jumping straight to the Group tab (use Open leaderboard).
+
+No Google Sheet change: no redeploy needed.
+
 ## 0.8.2 — 2026-12-01
 
 ### Added

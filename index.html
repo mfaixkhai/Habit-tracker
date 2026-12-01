@@ -325,6 +325,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
 .goalchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .goalchips:empty{display:none}
 .goalchips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
+.linkbtn.inl{display:inline;padding:0;margin:0;font-size:12px;color:var(--accent);text-decoration:none;font-weight:600}
 .goalchips button.addgoal{min-width:40px;font-size:16px;line-height:1;color:var(--accent);border-style:dashed}
 .goalchips button.sel{border:2px solid var(--accent);background:var(--accent-soft)}
 
@@ -430,7 +431,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <div class="seg" id="gRange"><button data-g="week" class="on">This week</button><button data-g="month">This month</button></div>
     <div class="podium" id="podium"></div>
     <div class="hcard" id="board"></div>
-    <p class="gcount" id="gCount"></p>
+    <p class="gcount"><span id="gCount"></span> <button class="linkbtn inl" id="gCountEdit" type="button">Edit</button></p>
     <p class="section-label">Today</p>
     <div id="gToday"></div>
     <button class="linkbtn" id="gLeave">Leave this group</button>
@@ -479,7 +480,7 @@ input[type=password]{width:100%;padding:13px;border-radius:14px;border:1px solid
     <button class="linkbtn" id="clearBtn" style="margin-top:0">Delete all habits and check-ins</button>
 
     <button class="del" id="signOut" style="margin-top:22px">Sign out on this phone</button>
-    <p class="foot">Habits v0.8.2 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
+    <p class="foot">Habits v0.8.3 · <a href="branches.html" target="_blank" rel="noopener">Branches ↗</a></p>
   </section>
 
   <nav>
@@ -890,6 +891,31 @@ function renderGoals(){
     b.onclick=()=>openGoal(g);box.appendChild(b)});
 }
 const GOAL_EMO=['🎯','💪','🏋️','🔥','🌙','☀️','🙏','📖','💧','🍎','🥗','😴','🧠','💰','🎨','❤️'];
+/* a group's panel in Profile: which of your habits count for it (same setting as Share with groups in each habit) */
+function openGroupHabits(g){
+  const on=new Set(S.habits.filter(h=>inGroup(h,g.id)).map(h=>h.id));
+  openP(esc(g.name),`<p class="sub">${g.leader?'👑 You lead this group':'👥 Member'} · ${g.members.length+1} members · code ${esc(g.code)}</p>
+    <label>Your habits in this group</label>
+    <p class="formnote" style="margin-top:0">On = the group sees it and it counts on this group's leaderboard.</p>
+    <div class="sharebox" id="ghList"></div>
+    <button class="save" id="ghSave">Save</button>
+    <button class="prow" type="button" id="ghOpen" style="margin-top:10px"><span style="font-size:20px">🏆</span><span class="info">Open leaderboard</span><span class="chev">›</span></button>`,
+  ()=>{
+    const draw=()=>{const box=$('ghList');
+      box.innerHTML=S.habits.length?S.habits.map(h=>{const v=on.has(h.id);return `<div class="sharerow"><span class="sicon">${h.emoji}</span><div class="info"><b>${esc(h.name)}</b><span>${goalEmoji(goalOf(h))} ${esc(goalOf(h))}</span></div>
+        <button type="button" class="switch${v?' on':''}" data-hid="${h.id}" role="switch" aria-checked="${v}" aria-label="${esc(h.name)}"></button></div>`}).join(''):'<p class="formnote" style="padding:10px 0">No habits yet.</p>';
+      box.querySelectorAll('.switch').forEach(b=>b.onclick=()=>{const id=b.dataset.hid;on.has(id)?on.delete(id):on.add(id);draw()})};
+    draw();
+    $('ghSave').onclick=()=>{
+      const changed=[];
+      S.habits.forEach(h=>{const was=inGroup(h,g.id),want=on.has(h.id);if(was===want)return;
+        const list=Array.isArray(h.groups)?[...h.groups]:SOC.groups.map(x=>x.id);   // older habits counted for every group
+        h.groups=want?[...new Set([...list,g.id])]:list.filter(x=>x!==g.id);changed.push(h)});
+      if(changed.length&&typeof goalRenamed==='function')goalRenamed(changed);   // live mode sends the habits to the Sheet
+      save();closeP();renderAll();toast(changed.length?`${g.name}: habits updated`:'No changes')};
+    $('ghOpen').onclick=()=>{closeP();SOC.active=g.id;saveSoc();renderAll();goTab('group')};
+  });
+}
 function openGoal(g,onCreated){   // g = goal name to edit, or null to create one; onCreated(name) runs after creating
   const isNew=g===null;let emo=isNew?'🎯':goalEmoji(g);
   const isPersonal=g===DEFAULT_GOAL;
@@ -1108,7 +1134,8 @@ function renderGroup(){
   $('gName').textContent=g.name;$('gPic').innerHTML=g.photo?`<span class="gpic" style="background-image:url('${g.photo}')"></span>`:'';$('gPen').hidden=!g.leader;$('gNameBtn').disabled=!g.leader;
   $('gMembers').hidden=!g.leader;$('gLeave').hidden=g.leader;$('gDelete').hidden=!g.leader;
   const mine=S.habits.filter(h=>inGroup(h,g.id));
-  $('gCount').textContent=mine.length?`Your habits counted here: ${mine.map(h=>h.emoji+' '+h.name).join(', ')}. Change this in each habit → Share with.`:'None of your habits count here yet. Edit a habit → Share with to switch this group on.';
+  $('gCount').textContent=mine.length?`Your habits counted here: ${mine.map(h=>h.emoji+' '+h.name).join(', ')}.`:'None of your habits count here yet.';
+  $('gCountEdit').onclick=()=>openGroupHabits(g);
   const rows=groupRows();
   $('gSub').textContent=`${rows.length} member${rows.length>1?'s':''} · ${gRange==='week'?'resets every '+(SOC.weekStart?'Monday':'Sunday'):'resets on the 1st'}`;
   const top=rows.slice(0,3),order=[1,0,2];
@@ -1357,7 +1384,7 @@ function renderProfile(){
   const gl=$('grList');gl.innerHTML='';
   SOC.groups.forEach(g=>{const b=document.createElement('button');b.className='prow';
     b.innerHTML=`${g.photo?`<span class="gpic sm" style="background-image:url('${g.photo}')"></span>`:`<span style="font-size:22px">${g.leader?'👑':'👥'}</span>`}<span class="info"><b>${esc(g.name)}</b><br><span class="meta">${g.members.length+1} members · code ${esc(g.code)}</span></span>${g.id===activeGroup().id?'<span class="tag">Showing</span>':''}<span class="chev">›</span>`;
-    b.onclick=()=>{SOC.active=g.id;saveSoc();renderAll();goTab('group')};gl.appendChild(b)});
+    b.onclick=()=>openGroupHabits(g);gl.appendChild(b)});
   const j=document.createElement('button');j.className='prow';j.innerHTML='<span style="font-size:22px">🔑</span><span class="info">Join with invite code</span><span class="chev">›</span>';
   j.onclick=openJoinGroup;gl.appendChild(j);
 
