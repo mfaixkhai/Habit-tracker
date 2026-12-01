@@ -15,11 +15,11 @@
  */
 
 var TABS = {
-  Members:      ['id', 'name', 'color', 'salt', 'pinHash', 'recoveryHash', 'code', 'joined'],
+  Members:      ['id', 'name', 'color', 'salt', 'pinHash', 'recoveryHash', 'code', 'joined', 'goalMeta', 'photo'],
   Sessions:     ['token', 'memberId', 'created'],
-  Habits:       ['id', 'memberId', 'name', 'emoji', 'points', 'days', 'created', 'shared', 'goal'],
+  Habits:       ['id', 'memberId', 'name', 'emoji', 'points', 'days', 'created', 'shared', 'goal', 'groups'],   // groups: '' = every group, '-' = none, else ids
   Checkins:     ['memberId', 'date', 'habitId', 'points'],
-  Groups:       ['id', 'name', 'code', 'leaderId', 'created'],
+  Groups:       ['id', 'name', 'code', 'leaderId', 'created', 'photo'],
   GroupMembers: ['groupId', 'memberId', 'joined'],
   Friends:      ['fromId', 'toId', 'status', 'created'],   // status: pending | accepted
 };
@@ -147,7 +147,14 @@ function pinProblem_(pin) {
 }
 function cleanName_(n, max) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, max); }
 function sameName_(a, b) { return a.toLowerCase() === b.toLowerCase(); }
-function publicMe_(m) { return { id: m.id, name: m.name, color: m.color, code: m.code, joined: m.joined }; }
+function publicMe_(m) {
+  return { id: m.id, name: m.name, color: m.color, code: m.code, joined: m.joined, photo: m.photo || '', goalMeta: goalMeta_(m) };
+}
+function goalMeta_(m) { try { return m.goalMeta ? JSON.parse(m.goalMeta) : { order: [], meta: {} }; } catch (e) { return { order: [], meta: {} }; } }
+// which groups a habit counts for: null = every group (habits from before this setting), [] = none
+function habitGroups_(h) { return h.groups === '' || h.groups === undefined ? null : h.groups === '-' ? [] : h.groups.split(','); }
+function habitInGroup_(h, gid) { var g = habitGroups_(h); return g === null || g.indexOf(gid) >= 0; }
+function photoOk_(p) { p = String(p || ''); return p === '' || (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p) && p.length <= 45000); }
 
 function memberForToken_(token) {
   if (!token) return null;
@@ -244,7 +251,8 @@ ACTIONS.sync = function (req, me) {
       var days = (h.days || []).map(Number).filter(function (d) { return d >= 0 && d <= 6; });
       if (!name || !days.length || !/^[\w-]{1,40}$/.test(String(h.id))) return;
       var row = { name: name, emoji: String(h.emoji || '✅').slice(0, 8), points: Math.max(1, Math.min(999, Math.round(Number(h.points) || 1))),
-                  days: days.join(','), shared: h.shared === false ? 'no' : 'yes', goal: cleanName_(h.goal, 30) || 'Personal' };
+                  days: days.join(','), shared: h.shared === false ? 'no' : 'yes', goal: cleanName_(h.goal, 30) || 'Personal',
+                  groups: Array.isArray(h.groups) ? (h.groups.filter(function (g) { return /^[\w-]{1,40}$/.test(String(g)); }).join(',') || '-') : '' };
       var existing = mine(h.id);
       if (existing) update_('Habits', existing, row);
       else {
@@ -270,13 +278,72 @@ ACTIONS.sync = function (req, me) {
   return { applied: applied };
 };
 
+/* ---- goal settings and pictures ---- */
+
+// goalMeta = {order: [goal names], meta: {goalName: {emoji, collapsed, share: 'all' | 'none' | [friend ids]}}}
+ACTIONS.saveGoalMeta = function (req, me) {
+  var g = req.goalMeta || {}, out = { order: [], meta: {} };
+  (Array.isArray(g.order) ? g.order : []).slice(0, 50).forEach(function (n) { n = cleanName_(n, 30); if (n) out.order.push(n); });
+  Object.keys(g.meta || {}).slice(0, 50).forEach(function (n) {
+    var v = g.meta[n] || {}, name = cleanName_(n, 30); if (!name) return;
+    var share = Array.isArray(v.share) ? v.share.map(String).filter(function (x) { return /^[\w-]{1,40}$/.test(x); }).slice(0, 200)
+              : (v.share === 'all' ? 'all' : 'none');
+    out.meta[name] = { emoji: String(v.emoji || '').slice(0, 8), collapsed: !!v.collapsed, share: share };
+  });
+  var text = JSON.stringify(out);
+  if (text.length > 40000) fail_('Too many goal settings.');
+  update_('Members', me, { goalMeta: text });
+  return { goalMeta: out };
+};
+
+ACTIONS.setPhoto = function (req, me) {
+  if (!photoOk_(req.photo)) fail_('That picture is too big or not a picture. Try another one.');
+  update_('Members', me, { photo: String(req.photo || '') });
+  return {};
+};
+
+ACTIONS.groupPhoto = function (req, me) {
+  var g = leaderGroup_(req, me);
+  if (!photoOk_(req.photo)) fail_('That picture is too big or not a picture. Try another one.');
+  update_('Groups', g, { photo: String(req.photo || '') });
+  return {};
+};
+
+/* ---- weekly backup (run setupBackups once from the Apps Script editor) ---- */
+
+var BACKUP_FOLDER = 'Habit Tracker backups', BACKUP_KEEP = 8;
+function setupBackups() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'backupWeekly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('backupWeekly').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
+  backupWeekly();
+  return 'Weekly backup is on (Sundays about 3am). The first copy is in Drive → ' + BACKUP_FOLDER + '.';
+}
+function backupWeekly() {
+  var ss = SpreadsheetApp.getActive(), it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  DriveApp.getFileById(ss.getId()).makeCopy(ss.getName() + ' backup ' + stamp, folder);
+  var files = [], f = folder.getFiles();
+  while (f.hasNext()) files.push(f.next());
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(BACKUP_KEEP).forEach(function (x) { x.setTrashed(true); });   // keep the newest copies only
+}
+
 /* ---- friends ---- */
 
 ACTIONS.friendRequest = function (req, me) {
-  var code = String(req.code || '').trim().toUpperCase();
-  if (code === me.code) fail_("That's your own code.");
-  var other = all_('Members').filter(function (m) { return m.code === code; })[0];
-  if (!other) fail_('No one has that code. Check the spelling.');
+  var other;
+  if (req.id) {   // "Add friend" on someone in one of your groups
+    var gm = all_('GroupMembers'), mine = gm.filter(function (x) { return x.memberId === me.id; }).map(function (x) { return x.groupId; });
+    var shares = gm.some(function (x) { return x.memberId === String(req.id) && mine.indexOf(x.groupId) >= 0; });
+    other = shares ? all_('Members').filter(function (m) { return m.id === String(req.id); })[0] : null;
+    if (!other || other.id === me.id) fail_('You can only add people from your groups this way. Use their friend code instead.');
+  } else {
+    var code = String(req.code || '').trim().toUpperCase();
+    if (code === me.code) fail_("That's your own code.");
+    other = all_('Members').filter(function (m) { return m.code === code; })[0];
+    if (!other) fail_('No one has that code. Check the spelling.');
+  }
   var links = all_('Friends').filter(function (f) {
     return (f.fromId === me.id && f.toId === other.id) || (f.fromId === other.id && f.toId === me.id);
   });
@@ -377,7 +444,8 @@ ACTIONS.state = function (req, me) {
 
   var myHabits = habits.filter(function (h) { return h.memberId === me.id; }).map(function (h) {
     return { id: h.id, name: h.name, emoji: h.emoji, points: Number(h.points), created: h.created,
-             days: h.days === '' ? [] : h.days.split(',').map(Number), shared: h.shared !== 'no', goal: h.goal || 'Personal' };
+             days: h.days === '' ? [] : h.days.split(',').map(Number), shared: h.shared !== 'no', goal: h.goal || 'Personal',
+             groups: habitGroups_(h) === null ? undefined : habitGroups_(h) };
   });
   var log = {};
   checkins.filter(function (c) { return c.memberId === me.id; }).forEach(function (c) {
@@ -393,7 +461,7 @@ ACTIONS.state = function (req, me) {
 
   var myGroupIds = gm.filter(function (x) { return x.memberId === me.id; }).map(function (x) { return x.groupId; });
   var myGroups = groups.filter(function (g) { return myGroupIds.indexOf(g.id) >= 0; }).map(function (g) {
-    return { id: g.id, name: g.name, code: g.code, leader: g.leaderId === me.id, leaderId: g.leaderId,
+    return { id: g.id, name: g.name, code: g.code, leader: g.leaderId === me.id, leaderId: g.leaderId, photo: g.photo || '',
              members: gm.filter(function (x) { return x.groupId === g.id && x.memberId !== me.id; }).map(function (x) { return x.memberId; }) };
   });
 
@@ -410,7 +478,7 @@ ACTIONS.state = function (req, me) {
     var doneOn = {}; cs.forEach(function (c) { doneOn[c.habitId + '|' + c.date] = 1; });
     var todayDow = dow_(today);
     var scheduledToday = hs.filter(function (h) { return h.created <= today && h.days.split(',').map(Number).indexOf(todayDow) >= 0; });
-    var shown = hs.filter(function (h) { return h.shared !== 'no'; }).map(function (h) {
+    var view = function (h) {
       var dset = h.days.split(',').map(Number), streak = 0, d = today;
       if (dset.indexOf(dow_(d)) >= 0 && !doneOn[h.id + '|' + d]) d = addDays_(d, -1);
       while (d >= h.created && d >= from) {
@@ -418,10 +486,39 @@ ACTIONS.state = function (req, me) {
         d = addDays_(d, -1);
       }
       return { name: h.name, emoji: h.emoji, points: Number(h.points), done: !!doneOn[h.id + '|' + today], streak: streak };
+    };
+    var sharedGroupIds = myGroups.filter(function (g) { return g.members.indexOf(id) >= 0; }).map(function (g) { return g.id; });
+    // habits switched on for a group you share with them
+    var groupHabits = hs.filter(function (h) { return h.shared !== 'no' && sharedGroupIds.some(function (gid) { return habitInGroup_(h, gid); }); });
+    // goals they share with you (friends only)
+    var goals = [], seenIds = {};
+    if (friends.indexOf(id) >= 0) {
+      var gmeta = goalMeta_(m), order = gmeta.order || [];
+      var names = []; hs.forEach(function (h) { var n = h.goal || 'Personal'; if (names.indexOf(n) < 0) names.push(n); });
+      names.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib); });
+      names.forEach(function (n) {
+        var st = (gmeta.meta || {})[n] || {}, sh = st.share;
+        if (!(sh === 'all' || (Array.isArray(sh) && sh.indexOf(me.id) >= 0))) return;
+        var gh = hs.filter(function (h) { return (h.goal || 'Personal') === n; }), ids = gh.map(function (h) { return h.id; });
+        var gs = {}; cs.forEach(function (c) { if (ids.indexOf(c.habitId) >= 0) gs[c.date] = (gs[c.date] || 0) + Number(c.points); });
+        gh.forEach(function (h) { seenIds[h.id] = 1; });
+        goals.push({ name: n, emoji: st.emoji || '🎯', habits: gh.map(view), scores: gs,
+                     max: gh.filter(function (h) { return h.created <= today && h.days.split(',').map(Number).indexOf(todayDow) >= 0; })
+                            .reduce(function (a, h) { return a + Number(h.points); }, 0) });
+      });
+    }
+    groupHabits.forEach(function (h) { seenIds[h.id] = 1; });
+    // their points per group, counting only habits switched on for that group
+    var groupScores = {};
+    sharedGroupIds.forEach(function (gid) {
+      var ids = hs.filter(function (h) { return habitInGroup_(h, gid); }).map(function (h) { return h.id; }), s = {};
+      cs.forEach(function (c) { if (ids.indexOf(c.habitId) >= 0) s[c.date] = (s[c.date] || 0) + Number(c.points); });
+      groupScores[gid] = { scores: s, max: scheduledToday.filter(function (h) { return habitInGroup_(h, gid); }).reduce(function (a, h) { return a + Number(h.points); }, 0) };
     });
     people[id] = {
-      name: m.name, color: m.color,
-      habits: shown, private: hs.length - shown.length, scores: scores,
+      name: m.name, color: m.color, photo: m.photo || '',
+      habits: groupHabits.map(view), goals: goals, groupScores: groupScores,
+      private: hs.filter(function (h) { return !seenIds[h.id]; }).length, scores: scores,
       today: { score: scores[today] || 0, max: scheduledToday.reduce(function (a, h) { return a + Number(h.points); }, 0) },
     };
   });

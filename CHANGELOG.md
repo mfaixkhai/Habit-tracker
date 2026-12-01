@@ -2,6 +2,32 @@
 
 Every change to the app is listed here, newest first.
 
+## 0.8.0 — 2026-12-01
+
+Manage goals, share goals with friends, choose which groups each habit counts for, pictures, and a weekly backup.
+
+### Added
+- **My goals** (Profile): rename a goal (all its habits follow), pick an emoji, move it ↑/↓ on Today, delete it (its habits move to Personal; Personal can't be deleted). Tap a goal heading on Today to fold it.
+- **Share a goal with friends** (Edit goal → Share with friends: All / Choose / None). Friends only see the goals you share with them and those goals' habits; your other habits still count in your total score.
+- **A friend's details** show one list grouped by the goals they share with you: each goal card has today's score, a 7-day line graph of its points and **＋ Use this goal**, then its habits (✓ and 🔥). With more than one shared goal, tap a goal card's heading to fold it.
+- **Use this goal** copies a friend's goal (its habits) into yours.
+- **Share with groups** in the habit form: one switch per group. On = that group sees the habit and it counts on that group's leaderboard. New habits start with every group on; habits from before this update count for every group. The Group tab lists which of your habits count there.
+- **Data tab goal picker** next to the title: the graph, numbers and points by habit follow the chosen goal.
+- **Pictures**: tap your avatar in Profile (📷) to set a picture; team leaders add a group picture in Manage members. Pictures are cropped square and shrunk to ~96 px.
+- **＋ Add friend** on someone in your group (no friend code needed).
+- **Weekly backup** of the Sheet into Drive → "Habit Tracker backups", keeping the newest 8 copies (`setupBackups` in Apps Script).
+- 11 tests (59 in total).
+
+### Changed
+- Goal settings (order, emoji, folded, sharing) are saved in the Sheet, so every phone matches.
+- "Show to group" in the habit form is replaced by "Share with groups".
+
+### Fixed
+- The group name on the Group tab was small since 0.7.0 (a style meant for goal headings also matched it).
+
+### Google Sheet changes (one update)
+New columns: Members `goalMeta`, `photo`; Habits `groups`; Groups `photo`. New actions: `saveGoalMeta`, `setPhoto`, `groupPhoto`; `friendRequest` also takes a group member's id; `state` returns shared goals, per-group scores and pictures.
+
 ## 0.7.0 — 2026-11-30
 
 Goals: each habit belongs to a goal, and Today groups habits by goal.

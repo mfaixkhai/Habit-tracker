@@ -1,4 +1,4 @@
-# Project state (updated 1 Dec 2026, v0.7.0)
+# Project state (updated 1 Dec 2026, v0.7.0 live; v0.8.0 in PR from `goal-manage`)
 
 ## Links
 | What | Where |
@@ -36,15 +36,25 @@
 - **Side panel has no internet:** the plain `branches.html` can't load there; use the skill's snapshot script. To try live mode in the side panel, build a copy of `index.html` with a pretend Sheet in the page (the earlier "try-live-demo" did this by inlining Code.gs with a fake SpreadsheetApp and overriding `fetch`).
 - The `pwa-change-tracking` skill zip was given to the owner to upload to claude.ai; the PostToolUse snapshot hook lives only in a session's machine and is set up per session from that skill.
 
+## Shipping: branch `goal-manage` → PR (v0.8.0)
+Everything below is built, tested (59 tests) and in one PR; the owner merges and redeploys `Code.gs` once.
+- **My goals**: rename, emoji, order, delete (→ Personal), fold on Today. (Daily target was tried and removed.)
+- **Friends see goals, not single habits** ("Demo 1"): Edit goal → Share with friends All / Choose / None. Friend details = one list grouped by shared goals (today's score, 7-day line graph, ＋ Use this goal, fold when 2+ goals); other habits only as "🔒 N other habits".
+- **Habit form → Share with groups**: one switch per group (on = sees it + counts on that group's leaderboard). `h.groups` missing = every group (older habits); `[]` = none. In the Sheet: Habits `groups` = '' every / '-' none / ids.
+- **Data tab goal picker**, **pictures** (profile; group by leader), **＋ Add friend** from a group, **weekly backup** (keep 8, `setupBackups`).
+- Goal settings live in `S.goalMeta` on the phone and Members `goalMeta` in the Sheet; the phone pushes changes (`saveGoalMeta`) and takes the Sheet's copy on refresh unless it has unsent changes.
+- Gotcha found: CSS class names are global — `.check`, `.mini` and `.gname` all collided once. Scope new styles under a parent class.
+
 ## To-do (owner's priorities first)
 | # | Item | Status / open question |
 |---|---|---|
-| 1 | **Automatic backup** of the Sheet into a "Habit Tracker backups" folder (Apps Script time trigger, keep the last N copies) | Owner to choose **daily** (keep 14, recommended) or **weekly** (keep 8) |
-| 2 | **Profile and group pictures** (photo from phone, shrunk to ~10 KB, stored in the Sheet; only the leader changes the group picture) | Agreed, not started |
-| 3 | **Add friend straight from a group member** (backend `friendRequest` by member id) | Proposed |
-| 4 | **Manage goals**: rename a goal for all its habits, reorder goals on Today | Proposed |
-| 9 | **Who can see each habit**: per habit, friends on/off and each group on/off | Requested |
-| 10 | **Assign a habit to group leaderboards** (each person chooses, not the leader) | Requested. Open: do habits assigned to no group count for **no** group (recommended) or **every** group? Open: merge 9 and 10 into one switch per group ("on = that group sees it and it counts"), recommended |
+| 1 | **Automatic backup** | **Weekly, keep 8** — in the v0.8.0 PR |
+| 2 | **Profile and group pictures** | In the v0.8.0 PR |
+| 3 | **Add friend from a group member** | In the v0.8.0 PR |
+| 4 | **Manage goals** | In the v0.8.0 PR |
+| 9 | **Who can see each habit** (friends All/Choose/None, each group on/off) | In the v0.8.0 PR |
+| 10 | **Assign a habit to group leaderboards** | In the v0.8.0 PR |
+| 11 | **Goal sharing**: A (show a goal to chosen friends) + B (use a friend's goal) | In the v0.8.0 PR |
 | 5–7 | Daily reminder notification, weekly group summary, monthly report | Ideas, not requested yet |
 
 Items 2, 3, 9 and 10 all change `backend/Code.gs`: ship them together so the owner redeploys once.

@@ -100,13 +100,16 @@ test('Habits: add, edit points, and delete a habit', async () => {
   noErrors();
 });
 
-test('Habits: private habit is marked as private', async () => {
+test('Habits: Share with groups switches decide which group leaderboards a habit counts for', async () => {
   await tab('profile');
   await page.locator('#existing .habit').first().click();
   await page.waitForTimeout(300);
-  await page.click('#fShare');
+  assert.equal(await page.locator('#fFrMode').count(), 0, 'no per-habit friends setting: friends see shared goals');
+  await page.click('#fGrpRows .switch[data-gid=g1]');
   await page.click('#fSave');
-  assert.match(await page.locator('#existing .habit').first().textContent(), /Private/);
+  assert.match(await page.locator('#existing .habit').first().textContent(), /👥 0\/1 groups/);
+  await tab('group');
+  assert.doesNotMatch(await page.textContent('#gCount'), new RegExp((await page.evaluate(() => S.habits[0].name))));
   noErrors();
 });
 

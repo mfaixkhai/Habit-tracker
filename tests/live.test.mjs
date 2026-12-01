@@ -133,7 +133,14 @@ test('Live: two people become friends by code and see each other', async () => {
   await until(async () => (await aina.$$eval('.fcard .info b', e => e.map(x => x.textContent))).includes('Hafiz'));
   await aina.click('.fcard:not(.me)'); await aina.waitForTimeout(400);
   assert.equal(await aina.textContent('#mName'), 'Hafiz');
-  assert.match(await aina.textContent('#mHabits'), /Gym/);
+  assert.equal(await aina.locator('#mGoals .fgoal2').count(), 0, 'nothing shared yet: friends see shared goals only');
+  await aina.click('#mClose'); await aina.waitForTimeout(300);
+  // Hafiz shares his Personal goal with all friends
+  await tab(hafiz, 'profile'); await hafiz.locator('#goalList .prow', { hasText: 'Personal' }).click(); await hafiz.waitForTimeout(300);
+  await hafiz.click('#gShMode button[data-v=all]'); await hafiz.click('#gSave');
+  await until(() => (b.sheets.Members.rows.find(r => r[1] === 'Hafiz') || [])[8]?.includes('"all"'));
+  await aina.reload(); await tab(aina, 'friends'); await aina.click('.fcard:not(.me)'); await aina.waitForTimeout(400);
+  await until(async () => /Gym/.test(await aina.textContent('#mGoals')));
   assert.deepEqual([...aina.errors, ...hafiz.errors], []);
   await aina.close2(); await hafiz.close2();
 });
@@ -228,6 +235,46 @@ test('Live: goals are saved in the Sheet and come back after reopening', async (
   await p.fill('#fName', 'Kettlebell'); await p.fill('#fGoal', 'Size S'); await p.click('#fSave');
   await until(() => rows(b, 'Habits').length === 1 && rows(b, 'Habits')[0][8] === 'Size S');
   await p.reload(); await tab(p, 'today');
-  await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join() === '🎯 Size S');
+  await until(async () => (await p.locator('.goalhead .gname').allTextContents()).join().replace(/[▾▸]\s*/g, '') === '🎯 Size S');
   await p.close2();
+});
+
+test('Live: goal settings, group switches, pictures and Add friend from a group all go through the Sheet', async () => {
+  const b = makeBackend();
+  const lead = await phone(b), m = await phone(b);
+  await signUp(lead, 'Faiq'); await signUp(m, 'Aina');
+  // group: Aina joins Faiq's group
+  await tab(lead, 'profile'); await lead.click('#grCreate'); await lead.waitForTimeout(300); await lead.fill('#gnIn', 'Size S'); await lead.click('#gnGo');
+  await until(() => rows(b, 'Groups').length === 1);
+  const g = rows(b, 'Groups')[0];
+  await tab(m, 'group'); await m.click('#gEmptyJoin'); await m.waitForTimeout(300); await m.fill('#jcIn', g[2]); await m.click('#jcGo');
+  await until(() => rows(b, 'GroupMembers').length === 2);
+  // Aina: one habit on for the group, one switched off
+  for (const [name, on] of [['Kettlebell', true], ['Secret', false]]) {
+    await tab(m, 'profile'); await m.click('#newBtn'); await m.waitForTimeout(300); await m.fill('#fName', name);
+    if (!on) await m.click('#fGrpRows .switch');
+    await m.click('#fSave'); await m.waitForTimeout(200);
+  }
+  await until(() => rows(b, 'Habits').length === 2);
+  assert.deepEqual(rows(b, 'Habits').map(r => r[9]), [g[0], '-'], 'group switches saved per habit');
+  await tab(m, 'today'); await m.locator('#list .habit').nth(0).click(); await m.locator('#list .habit').nth(1).click();
+  await until(() => rows(b, 'Checkins').length === 2);
+  await lead.reload(); await tab(lead, 'group');
+  await until(async () => (await lead.locator('#board .brow', { hasText: 'Aina' }).locator('.bval').textContent()) === '10');   // only the habit switched on for this group
+  // goal settings follow the account (saved in the Sheet)
+  await tab(m, 'profile'); await m.locator('#goalList .prow').first().click(); await m.waitForTimeout(300);
+  await m.locator('#gEmo button', { hasText: '💪' }).click(); await m.click('#gSave');
+  await until(() => (rows(b, 'Members').find(r => r[1] === 'Aina') || [])[8]?.includes('💪'));
+  // pictures
+  const pic = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+  await m.evaluate(p => setMyPhoto(p), pic);
+  await until(() => rows(b, 'Members').find(r => r[1] === 'Aina')[9] === pic);
+  await lead.evaluate(p => setGroupPhoto(activeGroup(), p), pic);
+  await until(() => rows(b, 'Groups')[0][5] === pic);
+  // Add friend straight from the group
+  await lead.reload(); await tab(lead, 'group'); await lead.locator('#board .brow', { hasText: 'Aina' }).click(); await lead.waitForTimeout(400);
+  await lead.click('#mActions button');
+  await until(() => rows(b, 'Friends').length === 1);
+  assert.deepEqual([...lead.errors, ...m.errors], []);
+  await lead.close2(); await m.close2();
 });
